@@ -87,6 +87,7 @@ android docs search "<query>"               # official Android knowledge base
 
 ## Rules
 
+- CONTRIBUTING.md has the same conventions for human contributors: keep it in sync when they change.
 - Fix lint warnings rather than suppressing them; keep the lint report clean.
 - Add unit tests for logic in `app/src/test` or `puzzle/src/test`, Compose UI tests in `app/src/androidTest`.
 - Check UI changes on both the tablet and the phone emulator (landscape and portrait).

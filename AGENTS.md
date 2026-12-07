@@ -46,6 +46,9 @@ one chunk per branch + pull request; keep the plan updated when decisions change
 - JDK 21: Gradle daemon pinned by `gradle/gradle-daemon-jvm.properties`, compilation by `kotlin { jvmToolchain(21) }`.
 - Code style: ktlint (`android_studio` style, 120 cols) via Spotless; rules in root `build.gradle.kts` and `.editorconfig`.
 - Release: R8 minify + resource shrinking. Signing config only exists when `RELEASE_KEYSTORE_FILE` is provided (see RELEASING.md).
+- GitHub Actions are pinned in `.github/workflows/actions.lock`: after changing any `uses:`, run `gh actions-lock`.
+  Release signing secrets live in the `release` environment; in workflows only the `sign` job may use them (no
+  Gradle, no third-party actions there).
 
 ## Commands (Windows: `.\gradlew.bat`)
 

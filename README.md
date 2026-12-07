@@ -16,6 +16,8 @@ Pathwake runs on Android 10 and newer. Download the APK from the
 time, Android asks you to allow installing apps from your browser or file manager. To update, install the new APK
 over the old one (your alarms are kept). A Google Play release is planned.
 
+To check that a download is genuine, see [SECURITY.md](SECURITY.md#verifying-a-download).
+
 ## Tech stack
 
 - Kotlin, Jetpack Compose, Material 3, Navigation 3

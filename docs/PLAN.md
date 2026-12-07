@@ -204,8 +204,12 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
        can't be moved or deleted, and only admins can create them.
      - CodeQL, secret scanning with push protection, Dependabot alerts and private vulnerability reporting
        (SECURITY.md) are on; the unused wiki and projects are off.
-   - Google Play (waiting for a developer account): Play policy audit, store listing and screenshots (tablet +
-     phone), privacy policy page, internal testing, then closed testing (12 testers / 14 days).
+   - Google Play: Play policy audit, store listing and screenshots (tablet + phone), privacy policy page, internal
+     testing, then closed testing (12 testers / 14 days).
+     - Done *(#14)*: the audit (it renamed "Tetris" to "Blocks" in the app, a trademark), the privacy policy
+       (PRIVACY.md), the store listing and graphics in `fastlane/metadata` (the layout fastlane and F-Droid use), a
+       demo video for the foreground-service declaration, and the Play Console answers in RELEASING.md.
+     - Next, in Play Console: app signing with the release key, internal testing, then closed testing.
 
 Ideas for later: home-screen widget, solve statistics/streaks, global vacation mode, daily puzzle without alarm.
 

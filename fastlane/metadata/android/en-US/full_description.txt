@@ -1,0 +1,38 @@
+Pathwake is an alarm clock that you can only turn off by solving a puzzle: draw a line through a grid, from the start to the exit, following the rules of the symbols on the panel. Every puzzle is generated on the spot, so you can't memorize your way out. And there is no snooze button.
+
+The puzzles are inspired by the panels in The Witness. Pathwake doesn't explain their rules: work them out by experimenting in the puzzle playground, or learn them by playing The Witness.
+
+PUZZLES
+• Six difficulties, from Trivial (a single straight line) to Brutal
+• 1 to 10 puzzles per alarm
+• Dots, broken lines, colored squares, stars, triangles, block shapes, symmetry and more
+• A "New puzzle" button if you get stuck, and a playground to practice in
+• Color-blind marks for colored symbols
+• Trivial puzzles can be solved with a screen reader
+
+ALARMS
+• As many alarms as you like, with labels
+• Repeat on chosen weekdays, ring once, or ring on a specific date
+• Pause an alarm for a date range, like a vacation, or skip just the next one
+• Your own sound files, the device's alarm tones or silence, with or without vibration
+• Each alarm can have its own volume
+• The volume can rise gradually, and drop or mute while you're drawing
+• Volume buttons can't turn down a ringing alarm
+• Stops ringing after a time you choose, or keeps going until the puzzles are solved
+• Test an alarm before you rely on it
+
+RELIABLE
+• Uses Android's alarm clock API, so alarms ring on time
+• Rings after a restart, even before you unlock the device
+• An alarm cut off by a restart rings again, with the same puzzle
+• A phone call lowers the alarm instead of stopping it
+
+MADE FOR TABLETS, WORKS ON PHONES
+• Big puzzles on tablets, with the alarm list and editor side by side
+• Portrait and landscape, light and dark theme
+
+PRIVATE AND OPEN SOURCE
+• No ads, no accounts, no tracking, and no internet permission
+• Open source under the Apache License 2.0: https://github.com/EmilMelgaard/pathwake
+
+Pathwake is an independent fan project and is not affiliated with or endorsed by the makers of The Witness.

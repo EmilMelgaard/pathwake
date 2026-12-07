@@ -189,10 +189,21 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
        warning, the playground and About say the rules can be found out by experimenting or learned in The Witness.
        Puzzle progress is backed up.
      - The Material puzzle look is gone, the permission warning shows whenever a permission is missing (not only with
-       alarms on), and vibration is off by default for new alarms.7. **Release**
+       alarms on), and vibration is off by default for new alarms.
+7. **Release**
    - GitHub releases *(first: v0.1.0, a pre-release)*: tags build a signed APK, published on GitHub with its
      checksum and signing certificate fingerprint. One release key signs every build; it is meant to become the
      Play app signing key too, so GitHub and Play installs can update each other (see RELEASING.md).
+   - Repository security *(#12)*:
+     - The release key lives in a `release` environment that only `v*` tags can use, after the maintainer approves
+       each release. It is only given to a short signing job that runs no Gradle build and only GitHub's own
+       actions; the build job has no secrets. A release signed with another certificate is rejected.
+     - Releases are immutable and carry build provenance attestations (`gh attestation verify`).
+     - All actions are pinned to commits in `.github/workflows/actions.lock` (Dependabot updates it; CI checks it).
+     - Rulesets: `main` only changes through pull requests with green CI, no force pushes or deletion; release tags
+       can't be moved or deleted, and only admins can create them.
+     - CodeQL, secret scanning with push protection, Dependabot alerts and private vulnerability reporting
+       (SECURITY.md) are on; the unused wiki and projects are off.
    - Google Play (waiting for a developer account): Play policy audit, store listing and screenshots (tablet +
      phone), privacy policy page, internal testing, then closed testing (12 testers / 14 days).
 

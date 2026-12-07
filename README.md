@@ -38,6 +38,10 @@ Requirements: JDK 21 and the Android SDK (Android Studio installs both).
 
 On Windows use `gradlew.bat`.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Releasing
 
 Releases are built and published by GitHub Actions when a `vX.Y.Z` tag is pushed. See [RELEASING.md](RELEASING.md).

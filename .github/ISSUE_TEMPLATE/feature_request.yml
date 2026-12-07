@@ -1,0 +1,23 @@
+name: Feature request
+description: An idea to make Pathwake better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Some things are on purpose: Pathwake has no snooze, and it doesn't explain the puzzle rules. See the decisions in [docs/PLAN.md](https://github.com/EmilMelgaard/pathwake/blob/main/docs/PLAN.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation or problem, not only the solution you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How could Pathwake help?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered

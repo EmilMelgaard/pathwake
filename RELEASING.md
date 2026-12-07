@@ -54,26 +54,67 @@ To build a signed release locally, add the same values to `~/.gradle/gradle.prop
 (`RELEASE_KEYSTORE_FILE=<absolute path to pathwake-release.jks>`, `RELEASE_KEYSTORE_PASSWORD=...`,
 `RELEASE_KEY_ALIAS=...`, `RELEASE_KEY_PASSWORD=...`).
 
-## Google Play (not set up yet)
+## Google Play
+
+The store listing (texts, icon, feature graphic and screenshots) is in
+[fastlane/metadata/android/en-US](fastlane/metadata/android/en-US), in the layout that fastlane and F-Droid use. The
+privacy policy is [PRIVACY.md](PRIVACY.md).
 
 ### 3. Play Console
 
-1. Create a [Play Console developer account](https://play.google.com/console/signup) (one-time fee, identity verification).
-   New personal accounts must run a **closed test with at least 12 testers for 14 days** before production access is granted.
-2. Create the app. The package name is `io.github.emilmelgaard.pathwake` and can never be changed.
-3. Play App Signing: choose to **use your own app signing key** and upload the release key (Play Console explains
-   how to encrypt it with its PEPK tool). Then Play and GitHub builds have the same signature and can update each
-   other. The release key can also be registered as the upload key, which is what the workflow signs the AAB with.
-   (If Google generates the app signing key instead, Play and GitHub installs can't update each other.)
-4. Push a tag, download the AAB from the workflow run's `signed` artifact, and upload it **manually** to the internal
-   testing track (the Play API can only publish to apps that already have an upload).
-5. Complete the store listing, content rating, target audience and Data safety form, and add a privacy policy URL.
-6. Under Policy > App content, declare the alarm permissions (all are core alarm-clock functionality):
-   - **Exact alarms** (`USE_EXACT_ALARM`): the app is an alarm clock; alarms must ring at the time the user set.
-   - **Full-screen intent** (`USE_FULL_SCREEN_INTENT`): a ringing alarm shows its puzzles over the lock screen.
-   - **Foreground service** (`systemExempted`): the alarm rings (sound, vibration) until its puzzles are solved or
-     it times out. If Play Console asks for a video, record an alarm ringing on a locked device.
+New personal developer accounts must run a **closed test with at least 12 testers for 14 days** before they can apply
+for production access, so start it early. Play Console's menus move around; search for the page names below.
 
+1. **Create the app:** name `Pathwake: Puzzle Alarm Clock`, default language English (United States), app, free.
+   The package name `io.github.emilmelgaard.pathwake` comes with the first upload and can never be changed.
+2. **App signing, before the first release is rolled out:** new apps get Google-generated app signing keys by
+   default. Then Play and GitHub installs couldn't update each other, so on the *Play app signing* page choose
+   *Change key*, then provide a copy of your own key (*Export and upload a key from Java keystore*), and follow the
+   steps with Google's PEPK tool and the release key (alias `pathwake`). Don't register a separate upload key: the
+   release key is then also the upload key, which is what the workflow signs the AAB with. A separate upload key
+   would add little here, because the release key is used by the workflow anyway. Afterwards, the page must show
+   the release key's certificate as the app signing key (SHA-256 `A0:52:35:F0:...:3B:55`, see
+   [SECURITY.md](SECURITY.md#verifying-a-download)). Play also offers quantum-ready signing with Google-generated
+   keys for Android 17 and newer; if it still lists such keys, check on an Android 17 device that the GitHub APK
+   installs over the Play version before going beyond internal testing.
+3. **First upload (internal testing):** *Internal testing* > *Create new release*. Upload `pathwake-X.Y.Z.aab` from
+   the `signed` artifact of the tag's Release run (Actions > Release > the run > Artifacts). Add yourself as a tester,
+   roll out, install it from the opt-in link and let an alarm ring. The Play API can only upload to apps that already
+   have a release, so this first one is manual.
+4. **App content:** fill in the forms with the answers below.
+5. **Store settings:** category *Tools*, your contact e-mail (shown publicly), website
+   `https://github.com/EmilMelgaard/pathwake`.
+6. **Main store listing:** copy the texts and upload the graphics from the fastlane folder (`phoneScreenshots`,
+   `sevenInchScreenshots`, `tenInchScreenshots`, `featureGraphic.png`, `icon.png`).
+7. **Closed testing:** create a closed track, release the same build there, and add at least 12 testers (an e-mail
+   list or a Google Group). After 14 days with at least 12 testers opted in, apply for production access.
+
+#### App content answers
+
+| Form | Answer |
+|---|---|
+| Privacy policy | `https://github.com/EmilMelgaard/pathwake/blob/main/PRIVACY.md` |
+| App access | All functionality is available without special access |
+| Ads | No ads |
+| Content rating | A utility app. No to every question: no violence, sexual content, bad language, drugs, gambling, user-to-user interaction, location sharing or purchases. Expected rating: Everyone / PEGI 3 |
+| Target audience | 13 and older; the app isn't designed for children, so it isn't in the Families program |
+| Data safety | No data collected and no data shared: everything stays on the device. Android's own backup is made by Android, under the user's Google account, and the app never sees it |
+| Advertising ID | Not used |
+| Government, financial, health and news apps | None of these |
+| Exact alarms (`USE_EXACT_ALARM`) | Core functionality: alarm clock |
+| Full-screen intent (`USE_FULL_SCREEN_INTENT`) | Alarm clock: a ringing alarm shows its puzzles over the lock screen |
+| Foreground service (`systemExempted`) | See below |
+
+Foreground service declaration, for the alarm-ringing service (type `systemExempted`, which is allowed for apps with
+exact alarms; enter the use case manually):
+
+- **Feature:** when an alarm goes off, Pathwake plays its sound and vibrates until the user has solved its puzzles
+  or the alarm stops by itself after the time the user chose.
+- **If the task is deferred:** the alarm rings late, so the user may oversleep.
+- **If the task is interrupted:** the alarm stops ringing before the user is awake (Pathwake restarts it after a
+  reboot, but other interruptions silence it).
+- **Video:** a screen recording that sets an alarm, locks the device, shows the alarm ringing over the lock screen,
+  and solves the puzzle. Upload it to YouTube as unlisted and paste the link.
 ### 4. Automated Play uploads
 
 1. In Google Cloud, create a project, enable the **Google Play Android Developer API**, create a service account and

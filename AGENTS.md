@@ -43,6 +43,8 @@ one chunk per branch + pull request; keep the plan updated when decisions change
 - `applicationId` / `namespace`: `io.github.emilmelgaard.pathwake` (permanent once on Play, never change).
 - `minSdk` 29, `targetSdk` 37, `compileSdk` 37.2 (minor API level, set via `compileSdk { version = release(37) { ... } }`).
 - All dependency and plugin versions live in `gradle/libs.versions.toml`; never hard-code versions in build files.
+  Kotlin stays within the versions CodeQL supports, or code scanning fails: `.github/dependabot.yml` caps it and
+  `lint.xml` keeps lint from asking for a newer one. Update both when CodeQL supports a newer Kotlin.
 - JDK 21: Gradle daemon pinned by `gradle/gradle-daemon-jvm.properties`, compilation by `kotlin { jvmToolchain(21) }`.
 - Code style: ktlint (`android_studio` style, 120 cols) via Spotless; rules in root `build.gradle.kts` and `.editorconfig`.
 - Release: R8 minify + resource shrinking. Signing config only exists when `RELEASE_KEYSTORE_FILE` is provided (see RELEASING.md).

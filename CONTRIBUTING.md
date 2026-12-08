@@ -32,7 +32,7 @@ AI coding agents, but it's just as useful for people.
 - Format the code with `./gradlew spotlessApply` (ktlint, 120 columns).
 - Add unit tests for logic (`app/src/test`, `puzzle/src/test`) and Compose UI tests for UI (`app/src/androidTest`).
 - Put user-facing text in `app/src/main/res/values/strings.xml`, and dependency versions in
-  `gradle/libs.versions.toml`.
+  `gradle/libs.versions.toml`. Kotlin stays within the versions CodeQL supports, or code scanning fails.
 - Fix lint warnings rather than suppressing them.
 - Check UI changes on a tablet and a phone, in portrait and landscape.
 - Database changes need a Room migration and a `MigrationTest` case. The exported schemas in `app/schemas` are

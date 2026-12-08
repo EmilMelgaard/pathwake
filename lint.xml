@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <issue id="NewerVersionAvailable">
+        <!-- Kotlin stays within the versions CodeQL supports; see .github/dependabot.yml. -->
+        <ignore regexp="org\.jetbrains\.kotlin\.(jvm|plugin\.)" />
+    </issue>
+</lint>

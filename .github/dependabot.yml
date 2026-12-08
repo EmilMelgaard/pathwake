@@ -7,6 +7,12 @@ updates:
     groups:
       gradle:
         patterns: ['*']
+    ignore:
+      # CodeQL can't analyze code built with a newer Kotlin than it supports (now up to 2.4.2x, see
+      # https://codeql.github.com/docs/codeql-overview/supported-languages-and-frameworks/). Raise this once it
+      # does, and remove the matching ignore in lint.xml when Kotlin is up to date again.
+      - dependency-name: 'org.jetbrains.kotlin*'
+        versions: ['>= 2.4.30']
 
   - package-ecosystem: github-actions
     directory: /

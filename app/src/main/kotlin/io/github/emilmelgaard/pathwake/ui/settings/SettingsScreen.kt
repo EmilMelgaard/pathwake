@@ -77,7 +77,7 @@ data class SettingsActions(
     val onUpdate: ((Settings) -> Settings) -> Unit = {},
     val onVolumeChange: (Int) -> Unit = {},
     val onTestSound: (Boolean) -> Unit = {},
-    val onOpenSourceCode: () -> Unit = {}
+    val onOpenLink: (String) -> Unit = {}
 )
 
 @Composable
@@ -120,9 +120,7 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     player.stop()
                 }
             },
-            onOpenSourceCode = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, SOURCE_CODE_URL.toUri()))
-            }
+            onOpenLink = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
         ),
         modifier = modifier
     )
@@ -301,7 +299,12 @@ private fun AppearanceSettings(settings: Settings, actions: SettingsActions) {
 private fun About(version: String?, actions: SettingsActions) {
     SectionTitle(stringResource(R.string.about))
     ValueRow(stringResource(R.string.app_name), stringResource(R.string.version, version.orEmpty()), onClick = null)
-    ValueRow(stringResource(R.string.source_code), SOURCE_CODE_URL, onClick = actions.onOpenSourceCode)
+    ValueRow(stringResource(R.string.source_code), SOURCE_CODE_URL, onClick = { actions.onOpenLink(SOURCE_CODE_URL) })
+    ValueRow(
+        stringResource(R.string.privacy_policy),
+        stringResource(R.string.privacy_policy_summary),
+        onClick = { actions.onOpenLink(PRIVACY_POLICY_URL) }
+    )
     Text(
         stringResource(R.string.about_text),
         style = MaterialTheme.typography.bodySmall,
@@ -332,4 +335,5 @@ private fun themeText(theme: ThemeMode) = stringResource(
 )
 
 private const val SOURCE_CODE_URL = "https://github.com/EmilMelgaard/pathwake"
+private const val PRIVACY_POLICY_URL = "$SOURCE_CODE_URL/blob/main/PRIVACY.md"
 internal const val SETTINGS_TAG = "settings"

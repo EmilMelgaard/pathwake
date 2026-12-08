@@ -58,7 +58,8 @@ To build a signed release locally, add the same values to `~/.gradle/gradle.prop
 
 The store listing (texts, icon, feature graphic and screenshots) is in
 [fastlane/metadata/android/en-US](fastlane/metadata/android/en-US), in the layout that fastlane and F-Droid use. The
-privacy policy is [PRIVACY.md](PRIVACY.md).
+privacy policy is [PRIVACY.md](PRIVACY.md). Play wants it linked both in the listing and in the app, which links to it
+under *Settings* > *About*.
 
 ### 3. Play Console
 
@@ -81,7 +82,8 @@ for production access, so start it early. Play Console's menus move around; sear
 4. **Store settings:** category *Tools*, your contact e-mail (shown publicly), website
    `https://github.com/EmilMelgaard/pathwake`.
 5. **Main store listing:** copy the texts and upload the graphics from the fastlane folder (`phoneScreenshots`,
-   `sevenInchScreenshots`, `tenInchScreenshots`, `featureGraphic.png`, `icon.png`).
+   `sevenInchScreenshots`, `tenInchScreenshots`, `featureGraphic.png`, `icon.png`). When saving, label the icon and
+   feature graphic as made with AI; the screenshots are real.
 6. **Closed testing**, which is what production access requires (*Test and release* > *Testing* > *Closed testing*,
    track *Alpha*):
    1. Countries: all. Testers: an e-mail list, or a Google Group that testers join themselves, and a feedback

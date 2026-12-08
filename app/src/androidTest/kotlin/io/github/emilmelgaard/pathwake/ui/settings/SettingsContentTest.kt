@@ -29,14 +29,18 @@ class SettingsContentTest {
     private var settings by mutableStateOf(Settings())
 
     /** Shows the settings and applies every update to [settings], like the repository does. */
-    private fun show(onTestSound: (Boolean) -> Unit = {}) = rule.setContent {
+    private fun show(onTestSound: (Boolean) -> Unit = {}, onOpenLink: (String) -> Unit = {}) = rule.setContent {
         PathwakeTheme {
             SettingsContent(
                 settings = settings,
                 volume = VolumeState(level = 5, min = 1, max = 7),
                 testing = false,
                 version = "1.0",
-                actions = SettingsActions(onUpdate = { settings = it(settings) }, onTestSound = onTestSound)
+                actions = SettingsActions(
+                    onUpdate = { settings = it(settings) },
+                    onTestSound = onTestSound,
+                    onOpenLink = onOpenLink
+                )
             )
         }
     }
@@ -74,5 +78,22 @@ class SettingsContentTest {
 
         rule.onNodeWithText("Test").performClick()
         assertEquals(listOf(true), tests)
+    }
+
+    @Test
+    fun aboutRows_openTheSourceCodeAndPrivacyPolicy() {
+        val links = mutableListOf<String>()
+        show(onOpenLink = { links += it })
+
+        rule.onNodeWithText("Source code").performScrollTo().performClick()
+        rule.onNodeWithText("Privacy policy").performScrollTo().performClick()
+
+        assertEquals(
+            listOf(
+                "https://github.com/EmilMelgaard/pathwake",
+                "https://github.com/EmilMelgaard/pathwake/blob/main/PRIVACY.md"
+            ),
+            links
+        )
     }
 }

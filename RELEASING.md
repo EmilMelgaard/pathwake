@@ -76,19 +76,29 @@ for production access, so start it early. Play Console's menus move around; sear
    the release key's certificate as the app signing key (SHA-256 `A0:52:35:F0:...:3B:55`, see
    [SECURITY.md](SECURITY.md#verifying-a-download)). Play also offers quantum-ready signing with Google-generated
    keys for Android 17 and newer; if it still lists such keys, check on an Android 17 device that the GitHub APK
-   installs over the Play version before going beyond internal testing.
-3. **First upload (internal testing):** *Internal testing* > *Create new release*. Upload `pathwake-X.Y.Z.aab` from
-   the `signed` artifact of the tag's Release run (Actions > Release > the run > Artifacts). Add yourself as a tester,
-   roll out, install it from the opt-in link and let an alarm ring. The Play API can only upload to apps that already
-   have a release, so this first one is manual.
-4. **App content:** fill in the forms with the answers below.
-5. **Store settings:** category *Tools*, your contact e-mail (shown publicly), website
+   installs over the Play version before releasing to production.
+3. **App content:** fill in the forms with the answers below. Closed testing needs the whole app setup done first.
+4. **Store settings:** category *Tools*, your contact e-mail (shown publicly), website
    `https://github.com/EmilMelgaard/pathwake`.
-6. **Main store listing:** copy the texts and upload the graphics from the fastlane folder (`phoneScreenshots`,
+5. **Main store listing:** copy the texts and upload the graphics from the fastlane folder (`phoneScreenshots`,
    `sevenInchScreenshots`, `tenInchScreenshots`, `featureGraphic.png`, `icon.png`).
-7. **Closed testing:** create a closed track, release the same build there, and add at least 12 testers (an e-mail
-   list or a Google Group). After 14 days with at least 12 testers opted in, apply for production access.
-
+6. **Closed testing**, which is what production access requires (*Test and release* > *Testing* > *Closed testing*,
+   track *Alpha*):
+   1. Countries: all. Testers: an e-mail list, or a Google Group that testers join themselves, and a feedback
+      e-mail or URL, e.g. `https://github.com/EmilMelgaard/pathwake/issues`.
+   2. *Create new release* and upload `pathwake-X.Y.Z.aab` from the `signed` artifact of the tag's Release run
+      (Actions > Release > the run > Artifacts). The Play API can only upload to apps that already have a release, so
+      this first one is manual.
+   3. Send the changes for review (*Publishing overview*). Closed tests are reviewed; that can take a few days.
+   4. Once approved, share the opt-in link. Testers accept it with the Google account they use on their device and
+      install Pathwake from Play. They must **stay opted in for 14 days in a row**, so ask them to keep it installed
+      and set an alarm or two, and recruit a few more than 12.
+   5. Collect their feedback (GitHub issues, e-mail, or *Ratings and reviews* > *Testing feedback*): the production
+      application asks for a summary.
+7. **Internal testing** (optional): a release there reaches up to 100 testers within minutes, without review. Handy
+   for trying a build on your own devices.
+8. **Production:** after 14 days with at least 12 testers opted in, *Dashboard* > *Apply for production*, and answer
+   the questions about the test, the app and its readiness.
 #### App content answers
 
 | Form | Answer |
@@ -128,7 +138,7 @@ Optional repository variables (`gh variable set NAME --body VALUE`):
 
 | Variable              | Default    | Notes                                                       |
 |-----------------------|------------|-------------------------------------------------------------|
-| `PLAY_TRACK`          | `internal` | `internal`, `alpha` (closed), `beta` (open), `production`   |
+| `PLAY_TRACK`          | `internal` | `internal`, `alpha` (closed), `beta` (open), `production`. Set it to `alpha` while the closed test runs |
 | `PLAY_RELEASE_STATUS` | `draft`    | Set to `completed` once the app has been published once     |
 
 ## Repository security

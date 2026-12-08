@@ -209,7 +209,8 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
      - Done *(#14)*: the audit (it renamed "Tetris" to "Blocks" in the app, a trademark), the privacy policy
        (PRIVACY.md), the store listing and graphics in `fastlane/metadata` (the layout fastlane and F-Droid use), a
        demo video for the foreground-service declaration, and the Play Console answers in RELEASING.md.
-     - Next, in Play Console: app signing with the release key, internal testing, then closed testing.
+     - Next, in Play Console: app signing with the release key *(done)*, the closed test (12 testers for 14 days,
+       which new personal accounts need for production access), then production.
 
 Ideas for later: home-screen widget, solve statistics/streaks, global vacation mode, daily puzzle without alarm.
 

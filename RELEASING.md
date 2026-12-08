@@ -92,9 +92,10 @@ for production access, so start it early. Play Console's menus move around; sear
       (Actions > Release > the run > Artifacts). The Play API can only upload to apps that already have a release, so
       this first one is manual.
    3. Send the changes for review (*Publishing overview*). Closed tests are reviewed; that can take a few days.
-   4. Once approved, share the opt-in link. Testers accept it with the Google account they use on their device and
-      install Pathwake from Play. They must **stay opted in for 14 days in a row**, so ask them to keep it installed
-      and set an alarm or two, and recruit a few more than 12.
+   4. Once approved, share the opt-in link, `https://play.google.com/apps/testing/io.github.emilmelgaard.pathwake`
+      (Play doesn't e-mail testers). Testers accept it with the Google account they use on their device and install
+      Pathwake from Play. They must **stay opted in for 14 days in a row**, so ask them to keep it installed and set
+      an alarm or two, and recruit a few more than 12. Testers can be added to the list at any time, without a review.
    5. Collect their feedback (GitHub issues, e-mail, or *Ratings and reviews* > *Testing feedback*): the production
       application asks for a summary.
 7. **Internal testing** (optional): a release there reaches up to 100 testers within minutes, without review. Handy
@@ -126,7 +127,8 @@ exact alarms; enter the use case manually):
 - **If the task is interrupted:** the alarm stops ringing before the user is awake (Pathwake restarts it after a
   reboot, but other interruptions silence it).
 - **Video:** a screen recording that sets an alarm, locks the device, shows the alarm ringing over the lock screen,
-  and solves the puzzle. Upload it to YouTube as unlisted and paste the link.
+  and solves the puzzle. Upload it to YouTube as unlisted and paste the link. Pathwake's is
+  `https://youtu.be/0aN8-IL9SzQ`. Play didn't ask for this declaration for the closed test.
 ### 4. Automated Play uploads
 
 1. In Google Cloud, create a project, enable the **Google Play Android Developer API**, create a service account and

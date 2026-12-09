@@ -47,6 +47,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -195,6 +198,7 @@ fun AlarmListContent(
     notices: AlarmListNotices = AlarmListNotices(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
+    var playgroundButton by remember { mutableStateOf<Rect?>(null) }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -202,7 +206,10 @@ fun AlarmListContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = actions.onOpenPlayground) {
+                    IconButton(
+                        onClick = actions.onOpenPlayground,
+                        modifier = Modifier.onGloballyPositioned { playgroundButton = it.boundsInRoot() }
+                    ) {
                         Icon(painterResource(R.drawable.ic_puzzle), stringResource(R.string.try_puzzles))
                     }
                     IconButton(onClick = actions.onOpenSettings) {
@@ -220,6 +227,7 @@ fun AlarmListContent(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+            if (!state.loading && state.items.isEmpty()) PlaygroundHint(button = { playgroundButton })
             Notices(notices, actions)
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -449,8 +457,9 @@ private fun EmptyAlarms(modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = maxHeight)
-                // Keeps the text clear of the floating action button on short screens.
-                .padding(start = 32.dp, top = 32.dp, end = 32.dp, bottom = 96.dp),
+                // The playground hint above gives room at the top; the bottom keeps the text clear of the floating
+                // action button on short screens.
+                .padding(start = 32.dp, top = 8.dp, end = 32.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

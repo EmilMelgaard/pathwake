@@ -116,7 +116,8 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
      - The editor has an explicit Save, which also turns the alarm on. Leaving with unsaved changes asks first.
      - Deleting shows an Undo snackbar. Duplicating copies everything except a skipped day.
      - The list highlights the open alarm on tablets; the playground is reachable from the list ("Try puzzles") and
-       from the editor ("Try a puzzle" at the alarm's difficulty).
+       from the editor ("Try a puzzle" at the alarm's difficulty). While there are no alarms, a faint hint below the
+       top bar points at the list's playground button.
 4. **Alarm engine** *(done, #5)*
    - Scheduling, reboot and time-change handling, direct boot.
    - Ringing service and lock-screen ringing activity with N puzzles, "new puzzle", auto-silence.

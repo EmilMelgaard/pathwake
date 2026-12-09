@@ -51,6 +51,8 @@
     <string name="no_alarms_on">No alarms on</string>
     <string name="no_alarms_title">No alarms yet</string>
     <string name="no_alarms_body">Add an alarm. To turn it off, you\'ll have to solve a puzzle. There is no snooze.</string>
+    <!-- Faint hint with an arrow up to the puzzle playground button, shown while there are no alarms. -->
+    <string name="playground_hint">Practice the puzzles here</string>
     <string name="select_alarm">Select an alarm to edit it, or add a new one.</string>
     <!-- Content description of an alarm's on/off switch. Example: "Alarm at 07:00" -->
     <string name="alarm_switch">Alarm at %1$s</string>

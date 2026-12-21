@@ -468,13 +468,35 @@ private fun DrawScope.drawColorMark(center: Offset, u: Float, color: SymbolColor
     }
 }
 
-/** Elimination mark: a "Y" with three arms 120 degrees apart. */
 private fun DrawScope.drawElimination(center: Offset, u: Float, color: Color) {
+    val outline = eliminationOutline(center, u)
+    val path = Path().apply {
+        moveTo(outline.first().x, outline.first().y)
+        for (corner in outline.drop(1)) lineTo(corner.x, corner.y)
+        close()
+    }
+    drawPath(path, color)
+}
+
+/**
+ * Outline of the elimination mark, as in the game: three straight, flat-ended arms 120 degrees apart, one pointing
+ * up and two down, joined in the middle. Their meeting point sits a little below [center], so the mark looks centered.
+ */
+private fun eliminationOutline(center: Offset, u: Float): List<Offset> {
     val length = 0.16f * u
-    for (degrees in listOf(90.0, 210.0, 330.0)) {
-        val angle = Math.toRadians(degrees)
-        val end = center + Offset((cos(angle) * length).toFloat(), (sin(angle) * length).toFloat())
-        drawLine(color, center, end, 0.07f * u, StrokeCap.Round)
+    val halfWidth = 0.05f * u
+    val hub = center + Offset(0f, 0.04f * u)
+    // Two neighboring arms' edges meet on the line halfway between them.
+    val notch = halfWidth / sin(PI / 3).toFloat()
+    fun direction(degrees: Double) = Math.toRadians(degrees).let { Offset(cos(it).toFloat(), sin(it).toFloat()) }
+    return listOf(-90.0, 30.0, 150.0).flatMap { degrees ->
+        val along = direction(degrees)
+        val across = Offset(-along.y, along.x)
+        listOf(
+            hub + along * length - across * halfWidth,
+            hub + along * length + across * halfWidth,
+            hub + direction(degrees + 60) * notch
+        )
     }
 }
 

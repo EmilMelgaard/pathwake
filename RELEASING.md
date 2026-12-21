@@ -131,12 +131,16 @@ exact alarms; enter the use case manually):
   `https://youtu.be/0aN8-IL9SzQ`. Play didn't ask for this declaration for the closed test.
 ### 4. Automated Play uploads
 
+Not set up yet: without `PLAY_SERVICE_ACCOUNT_JSON` the `play` job skips the upload, so a tag only makes a GitHub
+release, and Play releases are made by hand in Play Console. Releases to Play testers need the maintainer's approval.
+
 1. In Google Cloud, create a project, enable the **Google Play Android Developer API**, create a service account and
    download a JSON key.
 2. In Play Console > Users and permissions, invite the service-account e-mail and grant release permissions for this app.
 3. Store the key in the `play` environment (only `v*` tags can use it), then delete the local JSON file:
    `Get-Content -Raw service-account.json | gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play`. Grant the
    service account only the release permissions it needs.
+4. Add yourself as a required reviewer of the `play` environment, so every upload waits for your approval.
 
 Optional repository variables (`gh variable set NAME --body VALUE`):
 

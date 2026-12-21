@@ -1,19 +1,22 @@
 package io.github.emilmelgaard.pathwake.ui.ringing
 
 import io.github.emilmelgaard.pathwake.alarm.Alarm
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.GeneratedPuzzle
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import io.github.emilmelgaard.pathwake.ring.RingingController
 import io.github.emilmelgaard.pathwake.ring.RingingSession
 import io.github.emilmelgaard.pathwake.ring.RingingSessionStore
+import io.github.emilmelgaard.pathwake.settings.Settings
+import io.github.emilmelgaard.pathwake.settings.moved
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -43,11 +46,11 @@ class RingingViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private val disabled = MutableStateFlow(emptySet<Mechanic>())
+    private val settings = MutableStateFlow(Settings())
 
     private fun TestScope.viewModel(): RingingViewModel {
         val viewModel =
-            RingingViewModel(controller, disabled, generatorDispatcher = dispatcher, solvedPause = 500.milliseconds)
+            RingingViewModel(controller, settings, generatorDispatcher = dispatcher, solvedPause = 500.milliseconds)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return viewModel
@@ -55,23 +58,28 @@ class RingingViewModelTest {
 
     @Test
     fun showsThePuzzleForTheCurrentSeed() = runTest(dispatcher) {
-        controller.ring(listOf(Alarm(difficulty = Difficulty.EASY, puzzleCount = 2)), at)
+        controller.ring(listOf(Alarm(difficulty = Preset.EASY.name, puzzleCount = 2)), at)
         val state = viewModel().uiState.value
 
         assertEquals(42L, state.puzzle?.seed)
-        assertEquals(Difficulty.EASY, state.puzzle?.difficulty)
+        assertEquals(Preset.EASY.name, state.difficulty?.id)
+        assertEquals(Preset.EASY.recipe, state.puzzle?.recipe)
         assertFalse(state.finished)
     }
 
     @Test
     fun puzzles_leaveOutTheKindsTurnedOffInTheSettings() = runTest(dispatcher) {
-        disabled.value = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS)
-        controller.ring(listOf(Alarm(difficulty = Difficulty.MEDIUM)), at)
+        settings.update {
+            it.copy(disabledMechanics = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS))
+        }
+        controller.ring(listOf(Alarm(difficulty = Preset.MEDIUM.name)), at)
         val viewModel = viewModel()
         assertEquals(setOf(Mechanic.TRIANGLES), viewModel.uiState.value.puzzle?.basicKinds())
 
         // A change while ringing applies to the puzzle on screen too.
-        disabled.value = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.TRIANGLES, Mechanic.TETRIS)
+        settings.update {
+            it.copy(disabledMechanics = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.TRIANGLES, Mechanic.TETRIS))
+        }
         advanceUntilIdle()
         val state = viewModel.uiState.value
         assertEquals(42L, state.puzzle?.seed)
@@ -81,8 +89,22 @@ class RingingViewModelTest {
     private fun GeneratedPuzzle.basicKinds() = mechanics intersect Generator.BASIC_MECHANICS.toSet()
 
     @Test
+    fun alarmsRingingTogether_getTheHardestDifficultyInTheCurrentOrder() = runTest(dispatcher) {
+        controller.ring(listOf(Alarm(difficulty = Preset.EASY.name), Alarm(id = 2, difficulty = Preset.HARD.name)), at)
+        val viewModel = viewModel()
+        assertEquals(Preset.HARD.name, viewModel.uiState.value.difficulty?.id)
+
+        // Easy moved after Hard: now it is the harder one.
+        settings.update { it.copy(difficulties = it.difficulties.moved(Preset.EASY.name, 3)) }
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertEquals(Preset.EASY.name, state.difficulty?.id)
+        assertEquals(Preset.EASY.recipe, state.puzzle?.recipe)
+    }
+
+    @Test
     fun solving_showsSuccessThenMovesToTheNextPuzzle() = runTest(dispatcher) {
-        controller.ring(listOf(Alarm(difficulty = Difficulty.EASY, puzzleCount = 2)), at)
+        controller.ring(listOf(Alarm(difficulty = Preset.EASY.name, puzzleCount = 2)), at)
         val viewModel = viewModel()
 
         viewModel.onSolved()
@@ -99,7 +121,7 @@ class RingingViewModelTest {
 
     @Test
     fun solvingTheLastPuzzle_finishes() = runTest(dispatcher) {
-        controller.ring(listOf(Alarm(difficulty = Difficulty.EASY)), at)
+        controller.ring(listOf(Alarm(difficulty = Preset.EASY.name)), at)
         val viewModel = viewModel()
 
         viewModel.onSolved()
@@ -111,7 +133,7 @@ class RingingViewModelTest {
 
     @Test
     fun newPuzzle_replacesThePuzzleWithoutProgress() = runTest(dispatcher) {
-        controller.ring(listOf(Alarm(difficulty = Difficulty.EASY, puzzleCount = 3)), at)
+        controller.ring(listOf(Alarm(difficulty = Preset.EASY.name, puzzleCount = 3)), at)
         val viewModel = viewModel()
         val first = viewModel.uiState.value.puzzle
 

@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.emilmelgaard.pathwake.settings.ThemeMode
+import io.github.emilmelgaard.pathwake.ui.common.LocalDifficulties
 import io.github.emilmelgaard.pathwake.ui.common.LocalFirstDayOfWeek
 import io.github.emilmelgaard.pathwake.ui.common.drawAfterLoading
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
@@ -45,7 +46,10 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             PathwakeTheme(darkTheme = dark, dynamicColor = settings.dynamicColor) {
-                CompositionLocalProvider(LocalFirstDayOfWeek provides settings.firstDayOfWeek) {
+                CompositionLocalProvider(
+                    LocalFirstDayOfWeek provides settings.firstDayOfWeek,
+                    LocalDifficulties provides settings.difficulties
+                ) {
                     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         MainNavigation()
                     }

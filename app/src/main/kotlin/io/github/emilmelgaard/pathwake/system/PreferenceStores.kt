@@ -5,10 +5,10 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.SchedulerState
-import io.github.emilmelgaard.pathwake.data.difficultyOf
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.ring.RingingSession
 import io.github.emilmelgaard.pathwake.ring.RingingSessionStore
+import io.github.emilmelgaard.pathwake.settings.Difficulties
+import io.github.emilmelgaard.pathwake.settings.Difficulty
 import java.time.Instant
 import java.time.LocalTime
 
@@ -60,7 +60,11 @@ class PreferencesRingingSessionStore(context: Context) : RingingSessionStore {
             } else {
                 null
             },
-            difficulty = difficultyOf(preferences.getString(DIFFICULTY, null))!!,
+            difficulties = (
+                preferences.getString(DIFFICULTIES, null)?.split(SEPARATOR)
+                    // Stored by an older version.
+                    ?: listOf(preferences.getString(DIFFICULTY, null)!!)
+                ).mapNotNull(Difficulties::idOf),
             puzzleCount = preferences.getInt(PUZZLE_COUNT, 1),
             solved = preferences.getInt(SOLVED, 0),
             seed = preferences.getLong(SEED, 0),
@@ -81,7 +85,7 @@ class PreferencesRingingSessionStore(context: Context) : RingingSessionStore {
         putLong(STARTED_AT, session.startedAt.toEpochMilli())
         putInt(ALARM_TIME, session.alarmTime.toSecondOfDay())
         session.silenceAt?.let { putLong(SILENCE_AT, it.toEpochMilli()) }
-        putString(DIFFICULTY, session.difficulty.name)
+        putString(DIFFICULTIES, session.difficulties.joinToString(SEPARATOR))
         putInt(PUZZLE_COUNT, session.puzzleCount)
         putInt(SOLVED, session.solved)
         putLong(SEED, session.seed)
@@ -100,6 +104,7 @@ class PreferencesRingingSessionStore(context: Context) : RingingSessionStore {
         const val STARTED_AT = "started_at"
         const val ALARM_TIME = "alarm_time"
         const val SILENCE_AT = "silence_at"
+        const val DIFFICULTIES = "difficulties"
         const val DIFFICULTY = "difficulty"
         const val PUZZLE_COUNT = "puzzle_count"
         const val SOLVED = "solved"
@@ -156,19 +161,20 @@ class AppPreferences(context: Context) {
 class PuzzleProgress(context: Context) {
     private val preferences = context.devicePreferences("progress")
 
-    fun solved(difficulty: Difficulty) = add(SOLVED, difficulty)
+    /** A puzzle of the difficulty with [id] was solved. */
+    fun solved(id: String) = add(SOLVED, id)
 
-    fun warned(difficulty: Difficulty) = add(WARNED, difficulty)
+    fun warned(id: String) = add(WARNED, id)
 
     /** Whether to warn before setting an alarm with [difficulty]: once, unless a puzzle of it was solved. */
     fun needsWarning(difficulty: Difficulty): Boolean =
-        difficulty != Difficulty.TRIVIAL && difficulty.name !in get(SOLVED) && difficulty.name !in get(WARNED)
+        !difficulty.isStraightLine && difficulty.id !in get(SOLVED) && difficulty.id !in get(WARNED)
 
     private fun get(key: String): Set<String> = preferences.getStringSet(key, null).orEmpty()
 
-    private fun add(key: String, difficulty: Difficulty) {
-        val names = get(key)
-        if (difficulty.name !in names) preferences.edit { putStringSet(key, names + difficulty.name) }
+    private fun add(key: String, id: String) {
+        val ids = get(key)
+        if (id !in ids) preferences.edit { putStringSet(key, ids + id) }
     }
 
     private companion object {

@@ -12,8 +12,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
+import io.github.emilmelgaard.pathwake.settings.Difficulty
 import io.github.emilmelgaard.pathwake.settings.Settings
 import io.github.emilmelgaard.pathwake.settings.SolvingVolume
 import io.github.emilmelgaard.pathwake.settings.ThemeMode
@@ -21,7 +22,6 @@ import io.github.emilmelgaard.pathwake.ui.common.VolumeState
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -71,13 +71,16 @@ class SettingsContentTest {
         rule.onNodeWithText("Hard").performScrollTo().performClick()
 
         assertFalse(settings.lockVolumeButtons)
-        assertEquals(Difficulty.HARD, settings.alarmDefaults.difficulty)
+        assertEquals(Preset.HARD.name, settings.alarmDefaults.difficulty)
     }
 
     @Test
-    fun puzzleSymbolsRow_summarizesAndOpensTheSymbols() {
-        settings = Settings(disabledMechanics = setOf(Mechanic.GAPS, Mechanic.TRIANGLES, Mechanic.TETRIS))
-        var opened = false
+    fun puzzleRows_summarizeAndOpenTheirScreens() {
+        settings = Settings(
+            disabledMechanics = setOf(Mechanic.GAPS, Mechanic.TRIANGLES, Mechanic.TETRIS),
+            difficulties = listOf(Difficulty(Preset.EASY.name), Difficulty("custom-1", "Morning"))
+        )
+        val opened = mutableListOf<String>()
         rule.setContent {
             PathwakeTheme {
                 SettingsContent(
@@ -85,13 +88,17 @@ class SettingsContentTest {
                     volume = VolumeState(level = 5, min = 1, max = 7),
                     testing = false,
                     version = "1.0",
-                    actions = SettingsActions(onOpenPuzzleSymbols = { opened = true })
+                    actions = SettingsActions(
+                        onOpenPuzzleSymbols = { opened += "symbols" },
+                        onOpenDifficulties = { opened += "difficulties" }
+                    )
                 )
             }
         }
 
+        rule.onNodeWithText("Easy, Morning").performScrollTo().performClick()
         rule.onNodeWithText("Off: Blocks, Triangles, Gaps").performScrollTo().performClick()
-        assertTrue(opened)
+        assertEquals(listOf("difficulties", "symbols"), opened)
     }
 
     @Test

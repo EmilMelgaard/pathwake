@@ -231,11 +231,19 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
        one, after confirming) and edited; "Restore defaults" warns that the customizations will be lost. Trivial
        (the straight line) stays a fixed kind that can be renamed, moved or deleted but not edited, and can be added
        back.
-   - 8a. Symbol switches: Settings > Puzzles > Puzzle symbols, with one-cell puzzles as icons (Color-blind marks
+   - 8a. *(done, #28, #29)* Symbol switches: Settings > Puzzles > Puzzle symbols, with one-cell puzzles as icons (Color-blind marks
      moved to the same section); the generator excludes the kinds that are off, also as the symbols an elimination
      mark cancels, and gives the same puzzles as before when nothing is off.
    - 8b. Difficulties as data: preset recipes in `:puzzle`, difficulty ids in alarms, settings and the ringing
      session; the difficulties list with add, rename, reorder, delete and restore defaults.
+     - Settings > Puzzles > Difficulties: arrows move a difficulty up or down; its menu has Try a puzzle, Rename,
+       Copy (added right after it, as "Hard (copy)") and Delete (says how many alarms have it and which difficulty
+       they get: the next easier one, or else the next harder one; the default for new alarms moves along).
+       Deleted built-in ones (Trivial too) are listed below with "Add back". "Restore defaults" (top bar menu)
+       warns first; alarms with an added difficulty get the nearest built-in one.
+     - The ringing session keeps the ids of the alarms' difficulties and uses the hardest in the current order.
+     - The generator lists the basic kinds as dots, squares, stars, blocks, triangles, like the settings (this
+       changed which puzzle each seed gives).
    - 8c. Difficulty editor: grid size, allowed kinds and how many per puzzle, symbol limits, square colors,
      solutions, line length, chances of gaps, symmetry, multiple starts and rotated blocks; "Try it" in the
      playground and a check that warns when puzzles would be slow or impossible to generate.

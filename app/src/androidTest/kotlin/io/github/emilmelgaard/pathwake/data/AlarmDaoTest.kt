@@ -6,7 +6,7 @@ import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.alarm.DateRange
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -45,7 +45,7 @@ class AlarmDaoTest {
                 DateRange(LocalDate.of(2027, 2, 9), LocalDate.of(2027, 2, 9))
             ),
             skippedDate = LocalDate.of(2026, 11, 30),
-            difficulty = Difficulty.BRUTAL,
+            difficulty = Preset.BRUTAL.name,
             puzzleCount = 3,
             autoSilence = AutoSilence.Never,
             sound = AlarmSound.Custom("1700000000000_Birds.mp3", "Birds"),

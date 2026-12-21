@@ -16,9 +16,12 @@ import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSchedule
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
+import io.github.emilmelgaard.pathwake.settings.Difficulties
+import io.github.emilmelgaard.pathwake.settings.Difficulty
+import io.github.emilmelgaard.pathwake.settings.find
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -132,15 +135,26 @@ fun repeatText(alarm: Alarm): String = when (val summary = repeatSummary(alarm, 
     is RepeatSummary.Days -> summary.days.map { formatDayName(it) }.joinToString(", ")
 }
 
+/** The difficulties from the settings, easiest first. */
+val LocalDifficulties = staticCompositionLocalOf { Difficulties.DEFAULT }
+
 @Composable
-fun difficultyName(difficulty: Difficulty): String = stringResource(
-    when (difficulty) {
-        Difficulty.TRIVIAL -> R.string.difficulty_trivial
-        Difficulty.EASY -> R.string.difficulty_easy
-        Difficulty.MEDIUM -> R.string.difficulty_medium
-        Difficulty.HARD -> R.string.difficulty_hard
-        Difficulty.EXPERT -> R.string.difficulty_expert
-        Difficulty.BRUTAL -> R.string.difficulty_brutal
+fun difficultyName(difficulty: Difficulty): String =
+    difficulty.name ?: difficulty.preset?.let { presetName(it) }.orEmpty()
+
+/** The name of the difficulty with [id] (see [find] for unknown ids). */
+@Composable
+fun difficultyName(id: String): String = difficultyName(LocalDifficulties.current.find(id))
+
+@Composable
+fun presetName(preset: Preset): String = stringResource(
+    when (preset) {
+        Preset.TRIVIAL -> R.string.difficulty_trivial
+        Preset.EASY -> R.string.difficulty_easy
+        Preset.MEDIUM -> R.string.difficulty_medium
+        Preset.HARD -> R.string.difficulty_hard
+        Preset.EXPERT -> R.string.difficulty_expert
+        Preset.BRUTAL -> R.string.difficulty_brutal
     }
 )
 
@@ -160,17 +174,10 @@ fun mechanicName(mechanic: Mechanic): String = stringResource(
     }
 )
 
-/**
- * The symbols of [Generator.BASIC_MECHANICS] in the order the app lists them. The generator's own order stays as it is:
- * it decides which kinds a seed picks.
- */
-val LISTED_BASIC_MECHANICS =
-    listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS, Mechanic.TRIANGLES)
-
 /** The puzzle kinds in [mechanics], in the order the settings list them: "Triangles, Gaps". */
 @Composable
 fun mechanicNames(mechanics: Set<Mechanic>): String =
-    (LISTED_BASIC_MECHANICS + Generator.ADVANCED_MECHANICS + Generator.LAYOUT_MECHANICS)
+    (Generator.BASIC_MECHANICS + Generator.ADVANCED_MECHANICS + Generator.LAYOUT_MECHANICS)
         .filter { it in mechanics }
         .map { mechanicName(it) }
         .joinToString()

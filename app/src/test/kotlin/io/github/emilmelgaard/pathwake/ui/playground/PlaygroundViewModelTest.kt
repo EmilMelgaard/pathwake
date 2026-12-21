@@ -1,11 +1,15 @@
 package io.github.emilmelgaard.pathwake.ui.playground
 
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
+import io.github.emilmelgaard.pathwake.settings.Difficulty
+import io.github.emilmelgaard.pathwake.settings.Settings
+import io.github.emilmelgaard.pathwake.settings.renamed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -31,12 +35,12 @@ class PlaygroundViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private val disabled = MutableStateFlow(emptySet<Mechanic>())
+    private val settings = MutableStateFlow(Settings())
 
     private fun TestScope.viewModel(): PlaygroundViewModel {
         var seed = 0L
         return PlaygroundViewModel(
-            disabledMechanics = disabled,
+            settings = settings,
             generatorDispatcher = dispatcher,
             nextSeed = { seed++ }
         ).also { advanceUntilIdle() }
@@ -48,7 +52,7 @@ class PlaygroundViewModelTest {
         val first = vm.uiState.value.puzzle
 
         val off = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.TRIANGLES, Mechanic.TETRIS)
-        disabled.value = off
+        settings.update { it.copy(disabledMechanics = off) }
         advanceUntilIdle()
 
         val state = vm.uiState.value
@@ -61,20 +65,38 @@ class PlaygroundViewModelTest {
     }
 
     @Test
+    fun difficultyChanges_giveANewPuzzleOnlyWhenTheChosenOneChanges() = runTest(dispatcher) {
+        val vm = viewModel()
+        val first = vm.uiState.value.puzzle
+
+        settings.update { it.copy(difficulties = it.difficulties.renamed(Preset.MEDIUM.name, "Morning")) }
+        advanceUntilIdle()
+        assertEquals(first, vm.uiState.value.puzzle)
+
+        // Deleted: the playground falls back to another difficulty.
+        settings.update { it.copy(difficulties = listOf(Difficulty(Preset.EASY.name), Difficulty(Preset.HARD.name))) }
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals(Preset.HARD.name, state.difficulty)
+        assertEquals(Preset.HARD.recipe, state.puzzle?.recipe)
+    }
+
+    @Test
     fun generatesAPuzzleOnStart() = runTest(dispatcher) {
         val state = viewModel().uiState.value
         assertFalse(state.generating)
         assertNotNull(state.puzzle)
-        assertEquals(Difficulty.MEDIUM, state.puzzle?.difficulty)
+        assertEquals(Preset.MEDIUM.name, state.difficulty)
+        assertEquals(Preset.MEDIUM.recipe, state.puzzle?.recipe)
     }
 
     @Test
     fun changingDifficultyGeneratesANewPuzzle() = runTest(dispatcher) {
         val vm = viewModel()
-        vm.selectDifficulty(Difficulty.EASY)
+        vm.selectDifficulty(Preset.EASY.name)
         assertTrue(vm.uiState.value.generating)
         advanceUntilIdle()
-        assertEquals(Difficulty.EASY, vm.uiState.value.puzzle?.difficulty)
+        assertEquals(Preset.EASY.recipe, vm.uiState.value.puzzle?.recipe)
     }
 
     @Test

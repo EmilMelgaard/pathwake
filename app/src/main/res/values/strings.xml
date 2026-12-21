@@ -234,6 +234,56 @@
     <string name="puzzle_symbols_last">At least one symbol stays on</string>
     <!-- Subtractive blocks can only be on while blocks are on. -->
     <string name="puzzle_symbols_needs_blocks">Needs blocks</string>
+    <string name="difficulties">Difficulties</string>
+    <string name="difficulties_intro">Easiest first. When alarms ring at the same time, their puzzles have the hardest of their difficulties.</string>
+    <string name="difficulty_straight_line">A straight line</string>
+    <!-- The puzzles' size in cells: width × height. Each can be a range. Example: "5 × 4–5" -->
+    <string name="difficulty_size">%1$s × %2$s</string>
+    <!-- How many kinds of symbols a puzzle mixes; can be a range. Example: "2–3 kinds of symbols" -->
+    <plurals name="difficulty_kinds">
+        <item quantity="one">%1$s kind of symbol</item>
+        <item quantity="other">%1$s kinds of symbols</item>
+    </plurals>
+    <!-- Example: "2 kinds of symbols, with symbols that change others" -->
+    <string name="difficulty_with_advanced">%1$s, with symbols that change others</string>
+    <string name="difficulty_sometimes_advanced">%1$s, sometimes with symbols that change others</string>
+    <!-- Joins the parts of a difficulty's description. Example: "5 × 5 · 2 kinds of symbols" -->
+    <string name="difficulty_summary">%1$s · %2$s</string>
+    <plurals name="alarm_count">
+        <item quantity="one">%1$d alarm</item>
+        <item quantity="other">%1$d alarms</item>
+    </plurals>
+    <!-- Content descriptions of the buttons that reorder difficulties. Example: "Move Hard up" -->
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <!-- Content description of a difficulty's menu button. Example: "Options for Hard" -->
+    <string name="difficulty_options">Options for %1$s</string>
+    <string name="rename">Rename</string>
+    <string name="copy">Copy</string>
+    <!-- Name of a copied difficulty. Example: "Hard (copy)" -->
+    <string name="copy_name">%1$s (copy)</string>
+    <!-- Example: "Hard (copy 2)" -->
+    <string name="copy_name_numbered">%1$s (copy %2$d)</string>
+    <string name="rename_difficulty">Rename difficulty</string>
+    <string name="name">Name</string>
+    <string name="name_taken">Another difficulty has this name</string>
+    <string name="cancel">Cancel</string>
+    <!-- Example: "Delete Hard?" -->
+    <string name="delete_difficulty_title">Delete %1$s?</string>
+    <!-- Example: "2 alarms have it. They will get Medium instead." -->
+    <plurals name="delete_difficulty_alarms">
+        <item quantity="one">%1$d alarm has it. It will get %2$s instead.</item>
+        <item quantity="other">%1$d alarms have it. They will get %2$s instead.</item>
+    </plurals>
+    <string name="delete_difficulty_unused">No alarms have it.</string>
+    <!-- Example: "New alarms will start with Medium." -->
+    <string name="delete_difficulty_default">New alarms will start with %1$s.</string>
+    <string name="restore_defaults">Restore defaults</string>
+    <string name="restore_defaults_title">Restore the default difficulties?</string>
+    <string name="restore_defaults_text">Your changes to the difficulties will be lost: their names and order, and the ones you added or deleted. Alarms with a difficulty you added get the nearest default one.</string>
+    <string name="restore">Restore</string>
+    <string name="deleted_difficulties">Deleted built-in difficulties</string>
+    <string name="add_back">Add back</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System default</string>

@@ -3,9 +3,9 @@ package io.github.emilmelgaard.pathwake.settings
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.time.DayOfWeek
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -13,9 +13,9 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** How loud a ringing alarm is while the puzzles are being solved. */
 enum class SolvingVolume { FULL, LOWER, MUTE }
 
-/** What a new alarm starts with. */
+/** What a new alarm starts with. [difficulty] is a [Difficulty.id]. */
 data class AlarmDefaults(
-    val difficulty: Difficulty = Difficulty.MEDIUM,
+    val difficulty: String = Preset.MEDIUM.name,
     val puzzleCount: Int = 1,
     val autoSilence: AutoSilence = AutoSilence.DEFAULT,
     val sound: AlarmSound = AlarmSound.Default,
@@ -39,6 +39,7 @@ data class AlarmDefaults(
  *   alarm.
  * @property colorMarks colored puzzle symbols get a mark per color, so they don't rely on color vision.
  * @property disabledMechanics puzzle kinds that are turned off for all puzzles; see [allowedDisabled].
+ * @property difficulties the difficulties alarms can have, easiest first.
  */
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -49,7 +50,8 @@ data class Settings(
     val solvingVolume: SolvingVolume = SolvingVolume.LOWER,
     val lockVolumeButtons: Boolean = true,
     val alarmDefaults: AlarmDefaults = AlarmDefaults(),
-    val disabledMechanics: Set<Mechanic> = emptySet()
+    val disabledMechanics: Set<Mechanic> = emptySet(),
+    val difficulties: List<Difficulty> = Difficulties.DEFAULT
 ) {
     companion object {
         val CRESCENDO_CHOICES = listOf(0, 15, 30, 60, 120, 300)

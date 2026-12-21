@@ -3,7 +3,6 @@ package io.github.emilmelgaard.pathwake.ring
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -15,6 +14,8 @@ import java.time.ZonedDateTime
  *
  * @property startedAt when the alarm started ringing (its alarm time).
  * @property alarmTime the alarm time, for display.
+ * @property difficulties the ids of the alarms' difficulties; the puzzles have the hardest of them (in the order of
+ *   the difficulties when the puzzles are made).
  * @property silenceAt when the alarm stops by itself; null if it rings until the puzzles are solved (or, with
  *   [stopWhenSoundEnds], until the sound has played once).
  * @property seed puzzles are generated from `seed + puzzleNumber`, so they survive the app being restarted.
@@ -30,7 +31,7 @@ data class RingingSession(
     val startedAt: Instant,
     val alarmTime: LocalTime,
     val silenceAt: Instant?,
-    val difficulty: Difficulty,
+    val difficulties: List<String>,
     val puzzleCount: Int,
     val solved: Int = 0,
     val seed: Long,
@@ -47,7 +48,7 @@ data class RingingSession(
     val ringsUntilSolved: Boolean get() = silenceAt == null && !stopWhenSoundEnds
 
     /**
-     * Adds [alarms] that are due now to this ringing session, keeping its progress and difficulty. The sound that is
+     * Adds [alarms] that are due now to this ringing session, keeping its progress and difficulties. The sound that is
      * playing keeps playing, unless it is silent.
      */
     fun join(alarms: List<Alarm>, at: ZonedDateTime): RingingSession {
@@ -80,7 +81,7 @@ data class RingingSession(
                 startedAt = at.toInstant(),
                 alarmTime = at.toLocalTime().withSecond(0).withNano(0),
                 silenceAt = if (untilSolved || minutes == null) null else at.plusMinutes(minutes.toLong()).toInstant(),
-                difficulty = alarms.maxOf { it.difficulty },
+                difficulties = alarms.map { it.difficulty }.distinct(),
                 puzzleCount = alarms.maxOf { it.puzzleCount },
                 seed = seed,
                 sound = playing.sound,

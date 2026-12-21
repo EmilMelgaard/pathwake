@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSchedule
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import io.github.emilmelgaard.pathwake.system.AlarmPermission
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
 import java.time.LocalTime
@@ -93,7 +93,7 @@ class AlarmListContentTest {
                     time = LocalTime.of(7, 30),
                     label = "Work",
                     repeatDays = AlarmSchedule.WEEKDAYS,
-                    difficulty = Difficulty.HARD,
+                    difficulty = Preset.HARD.name,
                     puzzleCount = 2
                 )
             )

@@ -103,7 +103,7 @@ import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.alarm.DateRange
 import io.github.emilmelgaard.pathwake.appContainer
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.settings.find
 import io.github.emilmelgaard.pathwake.system.AlarmPermissions
 import io.github.emilmelgaard.pathwake.system.AlarmVolume
 import io.github.emilmelgaard.pathwake.system.VolumePreview
@@ -142,7 +142,8 @@ data class AlarmEditorActions(
     val onClose: () -> Unit = {},
     val onSave: () -> Unit = {},
     val onDelete: () -> Unit = {},
-    val onTryPuzzle: (Difficulty) -> Unit = {},
+    /** Opens the playground with the difficulty with this id. */
+    val onTryPuzzle: (String) -> Unit = {},
     val onTest: () -> Unit = {},
     val onTimeChange: (LocalTime) -> Unit = {},
     val onLabelChange: (String) -> Unit = {},
@@ -151,7 +152,7 @@ data class AlarmEditorActions(
     val onAddPause: (DateRange) -> Unit = {},
     val onRemovePause: (DateRange) -> Unit = {},
     val onSkipNextChange: (Boolean) -> Unit = {},
-    val onDifficultyChange: (Difficulty) -> Unit = {},
+    val onDifficultyChange: (String) -> Unit = {},
     val onPuzzleCountChange: (Int) -> Unit = {},
     val onAutoSilenceChange: (AutoSilence) -> Unit = {},
     val onSoundChange: (AlarmSound) -> Unit = {},
@@ -173,7 +174,7 @@ data class AlarmVolumeScale(val min: Int = 1, val max: Int = 7, val deviceLevel:
 fun AlarmEditorScreen(
     alarmId: Long,
     onClose: () -> Unit,
-    onTryPuzzle: (Difficulty) -> Unit,
+    onTryPuzzle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val container = LocalContext.current.appContainer
@@ -219,7 +220,7 @@ fun AlarmEditorScreen(
     }
 
     // The first time an alarm is set with a difficulty that hasn't been solved yet, the user gets to try it first.
-    var unsolved by rememberSaveable { mutableStateOf<Difficulty?>(null) }
+    var unsolved by rememberSaveable { mutableStateOf<String?>(null) }
     unsolved?.let { difficulty ->
         UnsolvedDifficultyDialog(
             difficulty = difficulty,
@@ -255,8 +256,8 @@ fun AlarmEditorScreen(
         actions = AlarmEditorActions(
             onClose = { guard.runOrConfirm(onClose) },
             onSave = {
-                val difficulty = state.alarm.difficulty
-                if (container.progress.needsWarning(difficulty)) unsolved = difficulty else saveAskingPermission()
+                val difficulty = container.settings.current.value.difficulties.find(state.alarm.difficulty)
+                if (container.progress.needsWarning(difficulty)) unsolved = difficulty.id else saveAskingPermission()
             },
             onDelete = {
                 viewModel.delete { alarm ->
@@ -310,7 +311,7 @@ fun AlarmEditorScreen(
 
 @Composable
 private fun UnsolvedDifficultyDialog(
-    difficulty: Difficulty,
+    difficulty: String,
     onTry: () -> Unit,
     onSaveAnyway: () -> Unit,
     onDismiss: () -> Unit

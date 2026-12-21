@@ -64,6 +64,7 @@ import io.github.emilmelgaard.pathwake.ui.common.VolumeState
 import io.github.emilmelgaard.pathwake.ui.common.autoSilenceText
 import io.github.emilmelgaard.pathwake.ui.common.crescendoText
 import io.github.emilmelgaard.pathwake.ui.common.currentLocale
+import io.github.emilmelgaard.pathwake.ui.common.difficultyName
 import io.github.emilmelgaard.pathwake.ui.common.soundTitle
 import io.github.emilmelgaard.pathwake.ui.sound.SoundPickerDialog
 import java.time.DayOfWeek
@@ -78,11 +79,17 @@ data class SettingsActions(
     val onVolumeChange: (Int) -> Unit = {},
     val onTestSound: (Boolean) -> Unit = {},
     val onOpenLink: (String) -> Unit = {},
-    val onOpenPuzzleSymbols: () -> Unit = {}
+    val onOpenPuzzleSymbols: () -> Unit = {},
+    val onOpenDifficulties: () -> Unit = {}
 )
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenPuzzleSymbols: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenPuzzleSymbols: () -> Unit,
+    onOpenDifficulties: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val container = context.appContainer
     val settings by container.settings.current.collectAsStateWithLifecycle()
@@ -122,7 +129,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPuzzleSymbols: () -> Unit, modifier
                 }
             },
             onOpenLink = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) },
-            onOpenPuzzleSymbols = onOpenPuzzleSymbols
+            onOpenPuzzleSymbols = onOpenPuzzleSymbols,
+            onOpenDifficulties = onOpenDifficulties
         ),
         modifier = modifier
     )
@@ -264,6 +272,11 @@ private fun NewAlarmSettings(defaults: AlarmDefaults, onChange: ((AlarmDefaults)
 @Composable
 private fun PuzzleSettings(settings: Settings, actions: SettingsActions) {
     SectionTitle(stringResource(R.string.puzzles))
+    ValueRow(
+        stringResource(R.string.difficulties),
+        settings.difficulties.map { difficultyName(it) }.joinToString(),
+        onClick = actions.onOpenDifficulties
+    )
     ValueRow(
         stringResource(R.string.puzzle_symbols),
         puzzleSymbolsSummary(settings.disabledMechanics),

@@ -45,7 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import io.github.emilmelgaard.pathwake.R
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.settings.Difficulty
 
 /** A read-only field that opens a menu of [choices]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,7 +121,7 @@ fun ValueRow(title: String, value: String, onClick: (() -> Unit)?, modifier: Mod
 }
 
 /** Moves a list item's own side padding out into the margin, so its text lines up with the content around it. */
-private fun Modifier.bleed(): Modifier = layout { measurable, constraints ->
+internal fun Modifier.bleed(): Modifier = layout { measurable, constraints ->
     val inset = LIST_ITEM_INSET.roundToPx()
     val placeable = measurable.measure(constraints.offset(horizontal = 2 * inset))
     layout(placeable.width - 2 * inset, placeable.height) { placeable.place(-inset, 0) }
@@ -185,14 +185,20 @@ fun PuzzleCountRow(count: Int, max: Int, onChange: (Int) -> Unit, modifier: Modi
     }
 }
 
+/** Chips for the [difficulties], of which the one with id [selected] is selected. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DifficultyChips(selected: Difficulty, onSelect: (Difficulty) -> Unit, modifier: Modifier = Modifier) {
+fun DifficultyChips(
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    difficulties: List<Difficulty> = LocalDifficulties.current
+) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Difficulty.entries.forEach { difficulty ->
+        difficulties.forEach { difficulty ->
             FilterChip(
-                selected = difficulty == selected,
-                onClick = { onSelect(difficulty) },
+                selected = difficulty.id == selected,
+                onClick = { onSelect(difficulty.id) },
                 label = { Text(difficultyName(difficulty)) }
             )
         }

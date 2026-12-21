@@ -25,6 +25,9 @@ class FakeAlarmRepository(vararg initial: Alarm) : AlarmRepository {
 
     override suspend fun restore(alarm: Alarm) = put(alarm)
 
+    override suspend fun replaceDifficulty(from: String, to: String) =
+        state.update { alarms -> alarms.map { if (it.difficulty == from) it.copy(difficulty = to) else it } }
+
     private fun put(alarm: Alarm) =
         state.update { alarms -> (alarms.filter { it.id != alarm.id } + alarm).sortedBy { it.time } }
 }

@@ -1,6 +1,7 @@
 package io.github.emilmelgaard.pathwake.data
 
 import io.github.emilmelgaard.pathwake.alarm.Alarm
+import io.github.emilmelgaard.pathwake.settings.Difficulties
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,6 +18,9 @@ interface AlarmRepository {
 
     /** Re-inserts a deleted alarm with its original id (undo). */
     suspend fun restore(alarm: Alarm)
+
+    /** Gives the alarms with difficulty [from] the difficulty [to] (ids of difficulties). */
+    suspend fun replaceDifficulty(from: String, to: String)
 }
 
 class RoomAlarmRepository(private val dao: AlarmDao) : AlarmRepository {
@@ -35,4 +39,7 @@ class RoomAlarmRepository(private val dao: AlarmDao) : AlarmRepository {
     override suspend fun restore(alarm: Alarm) {
         dao.insert(alarm.toEntity())
     }
+
+    override suspend fun replaceDifficulty(from: String, to: String) =
+        dao.replaceDifficulty(Difficulties.storedIds(from), to)
 }

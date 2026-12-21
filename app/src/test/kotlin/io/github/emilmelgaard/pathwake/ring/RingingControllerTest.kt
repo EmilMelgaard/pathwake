@@ -3,7 +3,7 @@ package io.github.emilmelgaard.pathwake.ring
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -18,12 +18,12 @@ class RingingControllerTest {
     private val store = MemorySessionStore()
     private val controller = RingingController(store) { 100 }
 
-    private val work = Alarm(id = 1, label = "Work", difficulty = Difficulty.HARD, puzzleCount = 2)
+    private val work = Alarm(id = 1, label = "Work", difficulty = Preset.HARD.name, puzzleCount = 2)
     private val backup =
-        Alarm(id = 2, label = "", difficulty = Difficulty.EXPERT, puzzleCount = 1, autoSilence = AutoSilence.After(30))
+        Alarm(id = 2, label = "", difficulty = Preset.EXPERT.name, puzzleCount = 1, autoSilence = AutoSilence.After(30))
 
     @Test
-    fun ring_usesTheHardestDifficultyTheMostPuzzlesAndTheLongestAutoSilence() {
+    fun ring_keepsTheDifficultiesAndUsesTheMostPuzzlesAndTheLongestAutoSilence() {
         controller.ring(listOf(work, backup), at)
 
         assertEquals(
@@ -33,7 +33,7 @@ class RingingControllerTest {
                 startedAt = at.toInstant(),
                 alarmTime = LocalTime.of(7, 0),
                 silenceAt = at.plusMinutes(30).toInstant(),
-                difficulty = Difficulty.EXPERT,
+                difficulties = listOf(Preset.HARD.name, Preset.EXPERT.name),
                 puzzleCount = 2,
                 seed = 100
             ),
@@ -80,7 +80,7 @@ class RingingControllerTest {
 
         val session = controller.session.value!!
         assertEquals(listOf(2L, 1L), session.alarmIds)
-        assertEquals(Difficulty.EXPERT, session.difficulty)
+        assertEquals(listOf(Preset.EXPERT.name), session.difficulties)
         assertEquals(2, session.puzzleCount)
         assertEquals(1, session.puzzleNumber)
         assertEquals(at.plusMinutes(30).toInstant(), session.silenceAt)
@@ -91,7 +91,7 @@ class RingingControllerTest {
         assertTrue(controller.test(work, at))
         val session = controller.session.value!!
         assertTrue(session.test)
-        assertEquals(Difficulty.HARD, session.difficulty)
+        assertEquals(listOf(Preset.HARD.name), session.difficulties)
         assertEquals(2, session.puzzleCount)
 
         controller.cancelTest()

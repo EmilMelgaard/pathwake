@@ -1,7 +1,7 @@
 package io.github.emilmelgaard.pathwake
 
 import androidx.navigation3.runtime.NavKey
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,11 +15,15 @@ data class AlarmEditor(val alarmId: Long = NEW) : NavKey {
     }
 }
 
+/** The puzzle playground, starting with the difficulty with id [difficulty]. */
 @Serializable
-data class Playground(val difficulty: Difficulty = Difficulty.MEDIUM) : NavKey
+data class Playground(val difficulty: String = Preset.MEDIUM.name) : NavKey
 
 @Serializable
 data object Settings : NavKey
 
 @Serializable
 data object PuzzleSymbols : NavKey
+
+@Serializable
+data object DifficultyList : NavKey

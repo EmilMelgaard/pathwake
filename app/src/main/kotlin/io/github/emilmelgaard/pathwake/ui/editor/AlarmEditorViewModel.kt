@@ -9,7 +9,6 @@ import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.alarm.DateRange
 import io.github.emilmelgaard.pathwake.alarm.minuteTicker
 import io.github.emilmelgaard.pathwake.data.AlarmRepository
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -127,7 +126,8 @@ class AlarmEditorViewModel(
         }
     }
 
-    fun setDifficulty(difficulty: Difficulty) = edit { it.copy(difficulty = difficulty) }
+    /** Sets the id of the alarm's difficulty. */
+    fun setDifficulty(id: String) = edit { it.copy(difficulty = id) }
 
     fun setPuzzleCount(count: Int) = edit { it.copy(puzzleCount = count.coerceIn(1, Alarm.MAX_PUZZLES)) }
 

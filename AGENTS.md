@@ -19,8 +19,11 @@ one chunk per branch + pull request; keep the plan updated when decisions change
     - `system`: the Android side: `setAlarmClock` (`AndroidExactAlarms`), receivers, `RingingService` (sound,
       vibration, volume, auto-silence), `AlarmPlayer`, `SoundLibrary` (custom files, device tones, fallbacks),
       notifications, permissions, SharedPreferences stores.
-    - `settings`: app-wide `Settings` in DataStore (`SettingsRepository`), including the defaults for new alarms and
-      the puzzle kinds that are turned off (passed to `Generator.generate` as `excluded`).
+    - `settings`: app-wide `Settings` in DataStore (`SettingsRepository`), including the defaults for new alarms,
+      the puzzle kinds that are turned off (passed to `Generator.generate` as `excluded`) and the difficulties
+      (`Difficulty`: an id, an optional name and recipe; stored as JSON only once changed). Alarms, the ringing
+      session and the puzzle progress refer to difficulties by id; built-in ones use their `Preset` name, which is
+      what alarms stored before difficulties could change. Unknown ids resolve with `find` (Medium).
     - `data`: Room 2.8 (KSP, exported schemas in `app/schemas`, migrations tested in `MigrationTest`) behind
       `AlarmRepository`. The UI gets a `SchedulingAlarmRepository` that reschedules after every change.
     - `ui`: one package per screen with a ViewModel; `ui/common` has formatting, the app-wide `Messenger`
@@ -36,7 +39,8 @@ one chunk per branch + pull request; keep the plan updated when decisions change
     during a restore). Test with `adb shell bmgr` (local transport, `backupnow`, then uninstall and reinstall).
   - The app's minSdk is 29 without core library desugaring: avoid `java.time`/JDK APIs newer than Java 8 + API 29
     (lint's NewApi check catches them, e.g. `Duration.toHoursPart()`).
-  - `:puzzle`: pure Kotlin/JVM puzzle engine (model, `Validator`, `Solver`, `Generator`, `PathTracer`).
+  - `:puzzle`: pure Kotlin/JVM puzzle engine (model, `Validator`, `Solver`, `Generator`, `PathTracer`, and
+    `PuzzleRecipe`/`Preset`: how a difficulty makes puzzles, serializable with kotlinx.serialization).
     No Android dependencies. It compiles against the JDK 17 API so nothing JDK 21-only reaches Android.
 - Puzzle positions use a doubled grid (`Pos`): even/even = nodes, odd/odd = cells, mixed = edges. All rule logic lives
   in `Board`, which the validator, solver and generator share. The generator must stay deterministic per seed, so
@@ -79,8 +83,8 @@ android docs search "<query>"               # official Android knowledge base
   with `adb shell input keyevent 26` and wait. `adb shell dumpsys alarm | grep pathwake` shows the scheduled
   `setAlarmClock` alarm.
 - Puzzles are seeded: read `seed` and `puzzle_number` with `adb shell run-as io.github.emilmelgaard.pathwake cat
-  /data/user_de/0/io.github.emilmelgaard.pathwake/shared_prefs/ringing.xml`; `Generator.generate(difficulty,
-  seed + puzzleNumber).solution` is the line to draw (doubled coordinates: node = pos / 2).
+  /data/user_de/0/io.github.emilmelgaard.pathwake/shared_prefs/ringing.xml`; `Generator.generate(recipe,
+  seed + puzzleNumber).solution` (e.g. `Preset.HARD.recipe`) is the line to draw (doubled coordinates: node = pos / 2).
 - Direct boot: `adb shell locksettings set-pin 1234`, then `adb reboot`; clear with `locksettings clear --old 1234`.
   `run-as` doesn't work before the first unlock.
 - `adb shell dumpsys audio` shows the alarm's player and any `AudioHardening` (Android 17) messages; the player's own

@@ -1,7 +1,8 @@
 package io.github.emilmelgaard.pathwake.system
 
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
+import io.github.emilmelgaard.pathwake.settings.Difficulty
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -18,15 +19,15 @@ class PuzzleProgressTest {
     @Test
     fun warnsOncePerDifficulty_untilAPuzzleOfItIsSolved() {
         val progress = PuzzleProgress(context)
-        assertFalse(progress.needsWarning(Difficulty.TRIVIAL))
-        assertTrue(progress.needsWarning(Difficulty.HARD))
+        assertFalse(progress.needsWarning(Difficulty(Preset.TRIVIAL.name)))
+        assertTrue(progress.needsWarning(Difficulty(Preset.HARD.name)))
 
-        progress.warned(Difficulty.HARD)
-        progress.solved(Difficulty.EASY)
+        progress.warned(Preset.HARD.name)
+        progress.solved(Preset.EASY.name)
 
         val reloaded = PuzzleProgress(context)
-        assertFalse(reloaded.needsWarning(Difficulty.HARD))
-        assertFalse(reloaded.needsWarning(Difficulty.EASY))
-        assertTrue(reloaded.needsWarning(Difficulty.MEDIUM))
+        assertFalse(reloaded.needsWarning(Difficulty(Preset.HARD.name)))
+        assertFalse(reloaded.needsWarning(Difficulty(Preset.EASY.name)))
+        assertTrue(reloaded.needsWarning(Difficulty(Preset.MEDIUM.name)))
     }
 }

@@ -6,8 +6,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import io.github.emilmelgaard.pathwake.ring.RingingSession
 import io.github.emilmelgaard.pathwake.ui.puzzle.drag
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
@@ -21,14 +21,14 @@ class RingingContentTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val generated = Generator.generate(Difficulty.EASY, 7)
+    private val generated = Generator.generate(Preset.EASY.recipe, 7)
     private val session = RingingSession(
         alarmIds = listOf(1),
         labels = listOf("Work"),
         startedAt = Instant.EPOCH,
         alarmTime = LocalTime.of(7, 0),
         silenceAt = null,
-        difficulty = Difficulty.EASY,
+        difficulties = listOf(Preset.EASY.name),
         puzzleCount = 3,
         solved = 1,
         seed = 7
@@ -40,7 +40,7 @@ class RingingContentTest {
 
     @Test
     fun showsTheAlarmAndProgress() {
-        show(RingingUiState(session, generated))
+        show(RingingUiState(session, puzzle = generated))
         rule.onNodeWithText("Work").assertExists()
         rule.onNodeWithText("Puzzle 2 of 3").assertExists()
     }
@@ -48,7 +48,7 @@ class RingingContentTest {
     @Test
     fun drawingTheSolution_reportsItSolved() {
         var solved = 0
-        show(RingingUiState(session, generated), onSolved = { solved++ })
+        show(RingingUiState(session, puzzle = generated), onSolved = { solved++ })
 
         rule.onNodeWithTag(RINGING_PUZZLE_TAG).performTouchInput { drag(generated.puzzle, generated.solution) }
         rule.waitForIdle()
@@ -59,14 +59,14 @@ class RingingContentTest {
     @Test
     fun newPuzzle_isOfferedUntilThePuzzleIsSolved() {
         var newPuzzles = 0
-        show(RingingUiState(session, generated), onNewPuzzle = { newPuzzles++ })
+        show(RingingUiState(session, puzzle = generated), onNewPuzzle = { newPuzzles++ })
         rule.onNodeWithText("New puzzle").performClick()
         assertEquals(1, newPuzzles)
     }
 
     @Test
     fun solvedPuzzle_canNotBeReplaced() {
-        show(RingingUiState(session, generated, solved = true))
+        show(RingingUiState(session, puzzle = generated, solved = true))
         rule.onNodeWithText("Solved!").assertExists()
         rule.onNodeWithText("New puzzle").assertIsNotEnabled()
     }
@@ -77,7 +77,7 @@ class RingingContentTest {
         rule.setContent {
             PathwakeTheme(darkTheme = true) {
                 RingingContent(
-                    RingingUiState(session.copy(test = true), generated),
+                    RingingUiState(session.copy(test = true), puzzle = generated),
                     LocalTime.of(7, 1),
                     onSolved = {},
                     onNewPuzzle = {},
@@ -92,7 +92,7 @@ class RingingContentTest {
 
     @Test
     fun realAlarm_hasNoCancelButton() {
-        show(RingingUiState(session, generated))
+        show(RingingUiState(session, puzzle = generated))
         rule.onNodeWithText("Cancel").assertDoesNotExist()
     }
 }

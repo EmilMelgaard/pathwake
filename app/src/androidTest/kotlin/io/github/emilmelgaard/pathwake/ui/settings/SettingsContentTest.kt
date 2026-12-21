@@ -76,7 +76,7 @@ class SettingsContentTest {
 
     @Test
     fun puzzleSymbolsRow_summarizesAndOpensTheSymbols() {
-        settings = Settings(disabledMechanics = setOf(Mechanic.GAPS, Mechanic.TRIANGLES))
+        settings = Settings(disabledMechanics = setOf(Mechanic.GAPS, Mechanic.TRIANGLES, Mechanic.TETRIS))
         var opened = false
         rule.setContent {
             PathwakeTheme {
@@ -90,7 +90,7 @@ class SettingsContentTest {
             }
         }
 
-        rule.onNodeWithText("Off: Triangles, Gaps").performScrollTo().performClick()
+        rule.onNodeWithText("Off: Blocks, Triangles, Gaps").performScrollTo().performClick()
         assertTrue(opened)
     }
 

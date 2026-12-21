@@ -160,10 +160,17 @@ fun mechanicName(mechanic: Mechanic): String = stringResource(
     }
 )
 
+/**
+ * The symbols of [Generator.BASIC_MECHANICS] in the order the app lists them. The generator's own order stays as it is:
+ * it decides which kinds a seed picks.
+ */
+val LISTED_BASIC_MECHANICS =
+    listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS, Mechanic.TRIANGLES)
+
 /** The puzzle kinds in [mechanics], in the order the settings list them: "Triangles, Gaps". */
 @Composable
 fun mechanicNames(mechanics: Set<Mechanic>): String =
-    (Generator.BASIC_MECHANICS + Generator.ADVANCED_MECHANICS + Generator.LAYOUT_MECHANICS)
+    (LISTED_BASIC_MECHANICS + Generator.ADVANCED_MECHANICS + Generator.LAYOUT_MECHANICS)
         .filter { it in mechanics }
         .map { mechanicName(it) }
         .joinToString()

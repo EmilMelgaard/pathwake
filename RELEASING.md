@@ -2,17 +2,19 @@
 
 Pushing a tag `vMAJOR.MINOR.PATCH` runs [.github/workflows/release.yml](.github/workflows/release.yml), which:
 
-1. **build:** builds and tests an unsigned, R8-minified APK and AAB (`versionName` = tag,
-   `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH`). This job has no secrets, and starts without Gradle caches.
+1. **build:** checks the [release notes](#release-notes), then builds and tests an unsigned, R8-minified APK and AAB
+   (`versionName` = tag, `versionCode` = `MAJOR*10000 + MINOR*100 + PATCH`). This job has no secrets, and starts
+   without Gradle caches.
 2. **sign:** signs them with the release key. This job runs in the `release` environment, so it **waits for your
    approval**: open the workflow run (GitHub also e-mails you), click *Review deployments*, tick `release` and
    approve. It runs no Gradle build and only GitHub's own actions, and deletes the key file when it's done.
 3. **github:** checks that both files are signed with the release certificate, attests their provenance (see
    [SECURITY.md](SECURITY.md#verifying-a-download)) and publishes a GitHub release with the APK, its SHA-256, the
-   certificate's SHA-256 and generated release notes. `0.x` versions are marked as pre-releases.
-4. **play:** uploads the AAB to Google Play once `github` has checked it. This job runs in the `play` environment,
-   so it also **waits for your approval**; approve it to release to the Play testers, or reject it to keep the
-   release on GitHub only. See [Automated Play uploads](#4-automated-play-uploads).
+   certificate's SHA-256, the release notes and a generated list of changes. `0.x` versions are marked as
+   pre-releases.
+4. **play:** uploads the AAB with the release notes to Google Play once `github` has checked it. This job runs in the
+   `play` environment, so it also **waits for your approval**; approve it to release to the Play testers, or reject
+   it to keep the release on GitHub only. See [Automated Play uploads](#4-automated-play-uploads).
 
 ```sh
 git tag v0.1.0
@@ -21,6 +23,13 @@ git push origin v0.1.0
 
 Release tags and published releases are immutable: they can't be moved, deleted or changed. If a release fails after
 its tag was pushed, fix the problem and release the next patch version.
+
+### Release notes
+
+Before tagging, merge the release notes into `main`: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`,
+e.g. `10203.txt` for 1.2.3. Google Play shows them as "What's new" and allows at most 500 characters; the GitHub
+release starts with them, and F-Droid reads the same folder. Write a few `• ` lines for users: what changed for them,
+not how. The release fails without them.
 
 ## One-time setup
 

@@ -1,0 +1,5 @@
+• Make the difficulties your own: rename, reorder, copy and delete them, and fine-tune how each one makes puzzles, with a sample puzzle as you go (Settings > Puzzles > Difficulties)
+• Turn off the puzzle symbols you don't like (Settings > Puzzles > Puzzle symbols)
+• The elimination symbol is drawn the right way up
+• A hint points to the puzzle playground while you have no alarms
+• Rare puzzles that took several seconds to make are now much faster

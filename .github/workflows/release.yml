@@ -4,7 +4,7 @@ name: Release
 #
 # Only the short `sign` job gets the release key. It runs no Gradle build (whose plugins and dependencies are
 # third-party code) and only GitHub's own actions.
-#   build   builds and tests an unsigned APK and AAB, without any secrets
+#   build   checks the release notes, builds and tests an unsigned APK and AAB, without any secrets
 #   sign    signs them (environment `release`: v* tags only, after approval)
 #   github  attests that they were built here and publishes the GitHub release
 #   play    uploads the AAB to Google Play (environment `play`: v* tags only, after approval)
@@ -57,6 +57,24 @@ jobs:
           echo "name=$VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))" >> "$GITHUB_OUTPUT"
 
+      # Google Play shows them as "What's new" (at most 500 characters); the GitHub release starts with them.
+      - name: Check release notes
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          NOTES="fastlane/metadata/android/en-US/changelogs/$VERSION_CODE.txt"
+          if [ ! -s "$NOTES" ]; then
+            echo "::error::Release notes are missing: write them in $NOTES. See RELEASING.md."
+            exit 1
+          fi
+          LENGTH="$(LC_ALL=C.UTF-8 wc -m < "$NOTES")"
+          if (( LENGTH > 500 )); then
+            echo "::error::$NOTES has $LENGTH characters; Google Play allows 500."
+            exit 1
+          fi
+          mkdir -p whatsnew
+          cp "$NOTES" whatsnew/whatsnew-en-US
+
       - name: Build unsigned AAB and APK
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
@@ -72,6 +90,12 @@ jobs:
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/bundle/release/app-release.aab
             app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: notes
+          path: whatsnew/
           if-no-files-found: error
 
   sign:
@@ -140,6 +164,11 @@ jobs:
           name: signed
           path: dist
 
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: notes
+          path: notes
+
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -165,6 +194,8 @@ jobs:
           done
           cat > notes.md <<EOF
           Pathwake $VERSION for Android 10 and newer.
+
+          $(sed 's/^• /- /' notes/whatsnew-en-US)
 
           **Install:** download \`pathwake-$VERSION.apk\` below on your phone or tablet and open it. The first time,
           Android asks you to allow installing apps from your browser or file manager.
@@ -224,6 +255,7 @@ jobs:
           releaseFiles: artifacts/signed/pathwake-${{ needs.build.outputs.version }}.aab
           releaseName: ${{ needs.build.outputs.version }}
           tracks: ${{ vars.PLAY_TRACK || 'internal' }}
+          whatsNewDirectory: artifacts/notes
           # 'completed' sends the release to Google's review, after which the track's testers get it.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
           mappingFile: artifacts/unsigned/mapping/release/mapping.txt

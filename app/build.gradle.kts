@@ -135,5 +135,6 @@ dependencies {
     // Navigation keys are @Serializable. Explicit, because Room's migration tests need a newer version than the
     // one the AndroidX libraries bring in.
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
 }

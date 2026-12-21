@@ -32,6 +32,9 @@ interface AlarmDao {
 
     @Query("DELETE FROM alarms WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("UPDATE alarms SET difficulty = :to WHERE difficulty IN (:from)")
+    suspend fun replaceDifficulty(from: List<String>, to: String)
 }
 
 @Database(

@@ -32,7 +32,6 @@ import io.github.emilmelgaard.pathwake.appContainer
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import io.github.emilmelgaard.pathwake.settings.Settings
-import io.github.emilmelgaard.pathwake.ui.common.LISTED_BASIC_MECHANICS
 import io.github.emilmelgaard.pathwake.ui.common.SwitchRow
 import io.github.emilmelgaard.pathwake.ui.common.mechanicName
 import io.github.emilmelgaard.pathwake.ui.common.mechanicNames
@@ -108,7 +107,7 @@ fun PuzzleSymbolsContent(
                     )
                 }
                 SectionTitle(stringResource(R.string.puzzle_symbols_basic))
-                LISTED_BASIC_MECHANICS.forEach { mechanic ->
+                Generator.BASIC_MECHANICS.forEach { mechanic ->
                     val last = basicOn == listOf(mechanic)
                     MechanicRow(
                         mechanic,

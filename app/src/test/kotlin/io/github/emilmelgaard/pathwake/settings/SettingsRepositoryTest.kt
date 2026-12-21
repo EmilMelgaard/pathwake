@@ -5,9 +5,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.PreferencesSerializer
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.io.File
 import java.time.DayOfWeek
 import kotlinx.coroutines.test.TestScope
@@ -48,13 +48,18 @@ class SettingsRepositoryTest {
             solvingVolume = SolvingVolume.MUTE,
             lockVolumeButtons = false,
             alarmDefaults = AlarmDefaults(
-                difficulty = Difficulty.BRUTAL,
+                difficulty = Preset.BRUTAL.name,
                 puzzleCount = 4,
                 autoSilence = AutoSilence.WhenSoundEnds,
                 sound = AlarmSound.Custom("1_Birds.mp3", "Birds"),
                 vibrate = true
             ),
-            disabledMechanics = setOf(Mechanic.TRIANGLES, Mechanic.ELIMINATION, Mechanic.SYMMETRY)
+            disabledMechanics = setOf(Mechanic.TRIANGLES, Mechanic.ELIMINATION, Mechanic.SYMMETRY),
+            difficulties = listOf(
+                Difficulty(Preset.HARD.name, name = "Morning"),
+                Difficulty("custom-1", "Weekend", Preset.EXPERT.recipe),
+                Difficulty(Preset.TRIVIAL.name)
+            )
         )
         val repository = repository()
         repository.update { changed }

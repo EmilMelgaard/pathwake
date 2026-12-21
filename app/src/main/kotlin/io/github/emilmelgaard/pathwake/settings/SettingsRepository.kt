@@ -11,7 +11,6 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
-import io.github.emilmelgaard.pathwake.data.difficultyOf
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import java.time.DayOfWeek
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +22,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 /** Reads and writes [Settings]. Unknown or missing values fall back to the defaults. */
 class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: CoroutineScope) {
@@ -66,7 +67,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
             solvingVolume = enumOf(p[SOLVING_VOLUME]) ?: defaults.solvingVolume,
             lockVolumeButtons = p[LOCK_VOLUME_BUTTONS] ?: defaults.lockVolumeButtons,
             alarmDefaults = AlarmDefaults(
-                difficulty = difficultyOf(p[DEFAULT_DIFFICULTY]) ?: alarm.difficulty,
+                difficulty = Difficulties.idOf(p[DEFAULT_DIFFICULTY]) ?: alarm.difficulty,
                 puzzleCount = p[DEFAULT_PUZZLE_COUNT]?.coerceIn(1, Alarm.MAX_PUZZLES) ?: alarm.puzzleCount,
                 autoSilence = p[DEFAULT_AUTO_SILENCE]?.let(::autoSilenceOf) ?: alarm.autoSilence,
                 sound = p[DEFAULT_SOUND]?.let { AlarmSound.parse(it, p[DEFAULT_SOUND_TITLE]) } ?: alarm.sound,
@@ -74,7 +75,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
             ),
             disabledMechanics = Settings.allowedDisabled(
                 p[DISABLED_MECHANICS].orEmpty().mapNotNull { enumOf<Mechanic>(it) }.toSet()
-            )
+            ),
+            difficulties = p[DIFFICULTIES]?.let { json ->
+                runCatching { JSON.decodeFromString(DIFFICULTY_LIST, json) }.getOrNull()
+            }?.let(Difficulties::sanitize) ?: defaults.difficulties
         )
     }
 
@@ -87,13 +91,20 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
         p[SOLVING_VOLUME] = s.solvingVolume.name
         p[LOCK_VOLUME_BUTTONS] = s.lockVolumeButtons
         val alarm = s.alarmDefaults
-        p[DEFAULT_DIFFICULTY] = alarm.difficulty.name
+        p[DEFAULT_DIFFICULTY] = alarm.difficulty
         p[DEFAULT_PUZZLE_COUNT] = alarm.puzzleCount
         p[DEFAULT_AUTO_SILENCE] = autoSilenceMinutes(alarm.autoSilence)
         p[DEFAULT_SOUND] = alarm.sound.key
         alarm.sound.title?.let { p[DEFAULT_SOUND_TITLE] = it } ?: p.remove(DEFAULT_SOUND_TITLE)
         p[DEFAULT_VIBRATE] = alarm.vibrate
         p[DISABLED_MECHANICS] = Settings.allowedDisabled(s.disabledMechanics).map { it.name }.toSet()
+        // Not stored while unchanged, so the built-in difficulties can change with app updates.
+        val difficulties = Difficulties.sanitize(s.difficulties)
+        if (difficulties == Difficulties.DEFAULT) {
+            p.remove(DIFFICULTIES)
+        } else {
+            p[DIFFICULTIES] = JSON.encodeToString(DIFFICULTY_LIST, difficulties)
+        }
     }
 
     private inline fun <reified E : Enum<E>> enumOf(name: String?): E? = enumValues<E>().firstOrNull { it.name == name }
@@ -114,6 +125,13 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
         val DEFAULT_SOUND_TITLE = stringPreferencesKey("default_sound_title")
         val DEFAULT_VIBRATE = booleanPreferencesKey("default_vibrate")
         val DISABLED_MECHANICS = stringSetPreferencesKey("disabled_mechanics")
+        val DIFFICULTIES = stringPreferencesKey("difficulties")
+
+        val JSON = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+        val DIFFICULTY_LIST = ListSerializer(Difficulty.serializer())
 
         /** -1: never, 0: when the sound ends, otherwise minutes. */
         fun autoSilenceMinutes(silence: AutoSilence) = when (silence) {

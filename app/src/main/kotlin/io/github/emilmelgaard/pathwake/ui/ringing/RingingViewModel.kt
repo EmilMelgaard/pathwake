@@ -2,12 +2,15 @@ package io.github.emilmelgaard.pathwake.ui.ringing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.GeneratedPuzzle
 import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Mechanic
+import io.github.emilmelgaard.pathwake.puzzle.PuzzleRecipe
 import io.github.emilmelgaard.pathwake.ring.RingingController
 import io.github.emilmelgaard.pathwake.ring.RingingSession
+import io.github.emilmelgaard.pathwake.settings.Difficulty
+import io.github.emilmelgaard.pathwake.settings.Settings
+import io.github.emilmelgaard.pathwake.settings.hardest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -21,58 +24,66 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * @property difficulty the difficulty of the puzzles: the hardest of the ringing alarms' difficulties.
  * @property puzzle the current puzzle; null while it is being generated.
  * @property solved the current puzzle was just solved (shown briefly before the next one).
  * @property finished the alarm stopped: all puzzles were solved, or it was silenced.
  */
 data class RingingUiState(
     val session: RingingSession? = null,
+    val difficulty: Difficulty? = null,
     val puzzle: GeneratedPuzzle? = null,
     val solved: Boolean = false,
     val finished: Boolean = false
 )
 
-/** @param disabledMechanics the puzzle kinds that are turned off in the settings. */
+/** @param settings the app's settings, for the difficulties and the puzzle kinds that are turned off. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RingingViewModel(
     private val controller: RingingController,
-    disabledMechanics: Flow<Set<Mechanic>> = flowOf(emptySet()),
+    settings: Flow<Settings> = flowOf(Settings()),
     private val generatorDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val solvedPause: Duration = 800.milliseconds
 ) : ViewModel() {
-    private data class PuzzleKey(val difficulty: Difficulty, val seed: Long, val excluded: Set<Mechanic>)
+    private data class PuzzleKey(val recipe: PuzzleRecipe, val seed: Long, val excluded: Set<Mechanic>)
+
+    /** The difficulty of the puzzles, and the puzzle to show. */
+    private data class Current(val difficulty: Difficulty, val key: PuzzleKey)
 
     /** Number of the puzzle that was just solved. */
     private val solvedNumber = MutableStateFlow<Int?>(null)
 
-    private val puzzle = combine(controller.session, disabledMechanics) { session, disabled ->
-        session?.let { PuzzleKey(it.difficulty, it.puzzleSeed, disabled) }
-    }
-        .distinctUntilChanged()
-        .transformLatest { key ->
-            emit(null)
-            if (key != null) {
-                emit(withContext(generatorDispatcher) { Generator.generate(key.difficulty, key.seed, key.excluded) })
-            }
+    private val current = combine(controller.session, settings) { session, settings ->
+        session?.let {
+            val difficulty = settings.difficulties.hardest(it.difficulties)
+            Current(difficulty, PuzzleKey(difficulty.recipe, it.puzzleSeed, settings.disabledMechanics))
         }
+    }
 
-    val uiState: StateFlow<RingingUiState> = combine(controller.session, puzzle, solvedNumber) {
+    private val puzzle = current.map { it?.key }.distinctUntilChanged().transformLatest { key ->
+        emit(null)
+        if (key != null) {
+            emit(key to withContext(generatorDispatcher) { Generator.generate(key.recipe, key.seed, key.excluded) })
+        }
+    }
+
+    val uiState: StateFlow<RingingUiState> = combine(controller.session, current, puzzle, solvedNumber) {
             session,
+            current,
             puzzle,
             solved
         ->
         RingingUiState(
             session = session,
-            puzzle = puzzle?.takeIf {
-                session != null && it.seed == session.puzzleSeed &&
-                    it.difficulty == session.difficulty
-            },
+            difficulty = current?.difficulty,
+            puzzle = puzzle?.takeIf { it.first == current?.key }?.second,
             solved = session != null && solved == session.puzzleNumber,
             finished = session == null
         )

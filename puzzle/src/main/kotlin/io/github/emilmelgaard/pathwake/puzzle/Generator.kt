@@ -17,9 +17,6 @@ enum class Mechanic {
     MULTIPLE_STARTS_AND_EXITS
 }
 
-/** Preset difficulties, easiest first. [TRIVIAL] is a straight line, like the door panels of *The Witness*. */
-enum class Difficulty { TRIVIAL, EASY, MEDIUM, HARD, EXPERT, BRUTAL }
-
 /**
  * Parameters for one generated puzzle. Symbol mechanics in [mechanics] are placed by the generator;
  * [Mechanic.SYMMETRY] is controlled by [symmetry] and [Mechanic.MULTIPLE_STARTS_AND_EXITS] adds decoy starts/exits.
@@ -53,13 +50,13 @@ data class PuzzleSpec(
 
 /**
  * @property solution one valid solution (the line the puzzle was built around).
- * @property difficulty the preset used, or null when generated from a custom [PuzzleSpec].
+ * @property recipe the recipe used, or null when generated from a custom [PuzzleSpec].
  * @property solutionCount exact number of solutions, or null if the solver budget ran out.
  */
 data class GeneratedPuzzle(
     val puzzle: Puzzle,
     val solution: List<Pos>,
-    val difficulty: Difficulty?,
+    val recipe: PuzzleRecipe?,
     val seed: Long,
     val solutionCount: Int?
 ) {
@@ -105,8 +102,8 @@ object Generator {
         Mechanic.ELIMINATION
     )
 
-    /** Symbol kinds of which a puzzle can be made on their own. */
-    val BASIC_MECHANICS = listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TRIANGLES, Mechanic.TETRIS)
+    /** Symbol kinds of which a puzzle can be made on their own, in the order the app lists them. */
+    val BASIC_MECHANICS = listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS, Mechanic.TRIANGLES)
 
     /** Symbol kinds that change what other symbols mean. */
     val ADVANCED_MECHANICS = listOf(Mechanic.NEGATIVE_TETRIS, Mechanic.ELIMINATION)
@@ -115,32 +112,32 @@ object Generator {
     val LAYOUT_MECHANICS = listOf(Mechanic.GAPS, Mechanic.SYMMETRY, Mechanic.MULTIPLE_STARTS_AND_EXITS)
 
     /**
-     * Generates a puzzle for [difficulty] without the kinds in [excluded]. The difficulty still picks as many kinds as
-     * it would otherwise, from the remaining ones. The same seed (and [excluded]) always gives the same puzzle.
+     * Generates a puzzle from [recipe] without the kinds in [excluded]. The recipe still mixes as many kinds as it
+     * would otherwise, from the remaining ones. The same seed (and [excluded]) always gives the same puzzle.
      */
     fun generate(
-        difficulty: Difficulty,
+        recipe: PuzzleRecipe,
         seed: Long = Random.nextLong(),
         excluded: Set<Mechanic> = emptySet()
     ): GeneratedPuzzle {
-        if (difficulty == Difficulty.TRIVIAL) return straightLine(seed)
+        if (recipe !is PuzzleRecipe.Generated) return straightLine(seed)
         val random = Random(seed)
         val budget = Budget(STEP_BUDGET)
         var best: Candidate? = null
         for (attempt in 0 until MAX_ATTEMPTS) {
             if (budget.exhausted && best != null) break
-            val candidate = Attempt(spec(difficulty, random, excluded), random, budget).run() ?: continue
-            if (candidate.meetsTarget) return candidate.toGenerated(difficulty, seed)
+            val candidate = Attempt(recipe.spec(random, excluded), random, budget).run() ?: continue
+            if (candidate.meetsTarget) return candidate.toGenerated(recipe, seed)
             if (best == null || candidate.score < best.score) best = candidate
         }
-        best?.let { return it.toGenerated(difficulty, seed) }
+        best?.let { return it.toGenerated(recipe, seed) }
         // Practically unreachable. Never loop forever: a hanging generator would mean an alarm that can't be stopped.
         val kind = BASIC_MECHANICS.firstOrNull { it !in excluded } ?: Mechanic.DOTS
         val easy = PuzzleSpec(3, 3, setOf(kind), maxSolutions = Int.MAX_VALUE)
         repeat(100) {
-            Attempt(easy, random, Budget(STEP_BUDGET)).run()?.let { return it.toGenerated(difficulty, seed) }
+            Attempt(easy, random, Budget(STEP_BUDGET)).run()?.let { return it.toGenerated(recipe, seed) }
         }
-        return fallbackPuzzle(difficulty, seed)
+        return fallbackPuzzle(recipe, seed)
     }
 
     /** A straight track from a start on the left to an exit on the right, without symbols. */
@@ -148,138 +145,19 @@ object Generator {
         val length = 3
         val solution = (0..length).map { Pos(2 * it, 0) }
         val puzzle = Puzzle(length, 0, setOf(solution.first()), listOf(Exit(solution.last(), Direction.RIGHT)))
-        return GeneratedPuzzle(puzzle, solution, Difficulty.TRIVIAL, seed, solutionCount = 1)
+        return GeneratedPuzzle(puzzle, solution, PuzzleRecipe.StraightLine, seed, solutionCount = 1)
     }
 
     /** A fixed, always valid puzzle: one dot in the middle of a 3x3 grid. */
-    private fun fallbackPuzzle(difficulty: Difficulty, seed: Long): GeneratedPuzzle {
+    private fun fallbackPuzzle(recipe: PuzzleRecipe, seed: Long): GeneratedPuzzle {
         val solution = listOf(Pos(0, 6), Pos(0, 4), Pos(2, 4), Pos(2, 2), Pos(4, 2), Pos(4, 0), Pos(6, 0))
         val puzzle = Puzzle(3, 3, setOf(Pos(0, 6)), listOf(Exit(Pos(6, 0), Direction.RIGHT)), dots = setOf(Pos(3, 2)))
-        return GeneratedPuzzle(puzzle, solution, difficulty, seed, solutionCount = null)
+        return GeneratedPuzzle(puzzle, solution, recipe, seed, solutionCount = null)
     }
 
     /** Generates a puzzle from an explicit spec; null if this random attempt didn't work out. */
     fun generate(spec: PuzzleSpec, seed: Long): GeneratedPuzzle? =
-        Attempt(spec, Random(seed), Budget(STEP_BUDGET)).run()?.toGenerated(difficulty = null, seed = seed)
-
-    internal fun spec(difficulty: Difficulty, random: Random, excluded: Set<Mechanic> = emptySet()): PuzzleSpec {
-        // Subtractive blocks only make sense with blocks.
-        val off = if (Mechanic.TETRIS in excluded) excluded + Mechanic.NEGATIVE_TETRIS else excluded
-        val base = BASIC_MECHANICS.filter { it !in off }
-        val advanced = ADVANCED_MECHANICS.filter { it !in off }
-
-        /**
-         * [triangleWeight]: how likely triangles are picked compared with each other base mechanic (0: never, unless
-         * no other kind is left).
-         */
-        fun pick(
-            baseCount: Int,
-            advancedCount: Int,
-            gapChance: Float,
-            multiChance: Float,
-            triangleWeight: Float = 1f
-        ): Set<Mechanic> = buildSet {
-            val weights = base.associateWith { if (it == Mechanic.TRIANGLES) triangleWeight else 1f }
-            val options = weights.filterValues { it > 0f }.ifEmpty { weights.mapValues { 1f } }.toMutableMap()
-            repeat(minOf(baseCount, options.size)) {
-                var r = random.nextFloat() * options.values.sum()
-                val chosen = options.keys.firstOrNull {
-                    r -= options.getValue(it)
-                    r < 0f
-                } ?: options.keys.last()
-                add(chosen)
-                options -= chosen
-            }
-            addAll(advanced.shuffled(random).take(advancedCount))
-            if (Mechanic.NEGATIVE_TETRIS in this) add(Mechanic.TETRIS)
-            // The random numbers are drawn either way, so excluding nothing gives the same puzzles as before.
-            if (random.nextFloat() < gapChance && Mechanic.GAPS !in off) add(Mechanic.GAPS)
-            if (random.nextFloat() < multiChance && Mechanic.MULTIPLE_STARTS_AND_EXITS !in off) {
-                add(Mechanic.MULTIPLE_STARTS_AND_EXITS)
-            }
-        }
-
-        fun symmetry(chance: Float) = if (random.nextFloat() < chance && Mechanic.SYMMETRY !in off) {
-            listOf(Symmetry.HORIZONTAL, Symmetry.VERTICAL, Symmetry.ROTATIONAL).random(random)
-        } else {
-            Symmetry.NONE
-        }
-        val spec = when (difficulty) {
-            Difficulty.TRIVIAL -> error("Trivial puzzles aren't generated from a spec")
-
-            Difficulty.EASY -> PuzzleSpec(
-                width = 3,
-                height = 3,
-                mechanics = pick(1, 0, gapChance = 0.3f, multiChance = 0f, triangleWeight = 0f),
-                maxSolutions = 3,
-                minPathFraction = 0.3f,
-                initialSymbols = 2,
-                maxSymbols = 6,
-                maxDots = 3,
-                maxGaps = 2,
-                maxTetrisRegion = 5
-            )
-
-            Difficulty.MEDIUM -> PuzzleSpec(
-                width = 4,
-                height = 4,
-                mechanics = pick(2, 0, gapChance = 0.3f, multiChance = 0.2f, triangleWeight = 0.35f),
-                symmetry = symmetry(0.15f),
-                maxSolutions = 2,
-                minPathFraction = 0.35f,
-                initialSymbols = 4,
-                maxSymbols = 10,
-                maxDots = 4,
-                maxGaps = 3,
-                rotatableChance = 0.25f,
-                maxTetrisRegion = 8
-            )
-
-            Difficulty.HARD -> PuzzleSpec(
-                width = 5,
-                height = if (random.nextBoolean()) 4 else 5,
-                mechanics = pick(2, if (random.nextFloat() < 0.3f) 1 else 0, gapChance = 0.4f, multiChance = 0.3f),
-                symmetry = symmetry(0.2f),
-                squareColors = 2 + random.nextInt(2),
-                maxSolutions = 1,
-                minPathFraction = 0.4f,
-                initialSymbols = 6,
-                maxSymbols = 14,
-                rotatableChance = 0.4f,
-                maxTetrisRegion = 10
-            )
-
-            Difficulty.EXPERT -> PuzzleSpec(
-                width = 5,
-                height = 5,
-                mechanics = pick(2, 1, gapChance = 0.4f, multiChance = 0.4f),
-                symmetry = symmetry(0.25f),
-                squareColors = 3,
-                maxSolutions = 1,
-                minPathFraction = 0.45f,
-                initialSymbols = 8,
-                maxSymbols = 18,
-                rotatableChance = 0.5f,
-                maxTetrisRegion = 12
-            )
-
-            Difficulty.BRUTAL -> PuzzleSpec(
-                width = 6,
-                height = 6,
-                mechanics = pick(2 + random.nextInt(2), 1 + random.nextInt(2), gapChance = 0.5f, multiChance = 0.5f),
-                symmetry = symmetry(0.3f),
-                squareColors = 3,
-                maxSolutions = 1,
-                minPathFraction = 0.5f,
-                initialSymbols = 10,
-                maxSymbols = 24,
-                maxDots = 6,
-                rotatableChance = 0.6f,
-                maxTetrisRegion = 14
-            )
-        }
-        return spec.copy(excluded = off)
-    }
+        Attempt(spec, Random(seed), Budget(STEP_BUDGET)).run()?.toGenerated(recipe = null, seed = seed)
 
     private class Budget(var remaining: Long) {
         val exhausted: Boolean get() = remaining <= 0
@@ -299,8 +177,8 @@ object Generator {
     ) {
         val score: Int get() = solutionCount ?: Int.MAX_VALUE
 
-        fun toGenerated(difficulty: Difficulty?, seed: Long) =
-            GeneratedPuzzle(puzzle, solution, difficulty, seed, solutionCount)
+        fun toGenerated(recipe: PuzzleRecipe?, seed: Long) =
+            GeneratedPuzzle(puzzle, solution, recipe, seed, solutionCount)
     }
 
     /** A set of additions that is applied (and reverted) as a whole. */

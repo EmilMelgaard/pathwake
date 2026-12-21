@@ -7,7 +7,7 @@ import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.alarm.DateRange
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.settings.Difficulties
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -47,7 +47,7 @@ fun Alarm.toEntity() = AlarmEntity(
     dateEpochDay = date?.toEpochDay(),
     pauses = pauses.joinToString(";") { "${it.start}..${it.end}" },
     skippedEpochDay = skippedDate?.toEpochDay(),
-    difficulty = difficulty.name,
+    difficulty = difficulty,
     puzzleCount = puzzleCount,
     autoSilenceMinutes = when (val silence = autoSilence) {
         AutoSilence.Never -> null
@@ -69,7 +69,7 @@ fun AlarmEntity.toAlarm() = Alarm(
     date = dateEpochDay?.let(LocalDate::ofEpochDay),
     pauses = pauses.split(';').filter { it.isNotBlank() }.mapNotNull(::parseRange),
     skippedDate = skippedEpochDay?.let(LocalDate::ofEpochDay),
-    difficulty = difficultyOf(difficulty) ?: Difficulty.MEDIUM,
+    difficulty = Difficulties.idOf(difficulty) ?: Difficulties.FALLBACK.name,
     puzzleCount = puzzleCount.coerceIn(1, Alarm.MAX_PUZZLES),
     autoSilence = when {
         autoSilenceMinutes == null -> AutoSilence.Never
@@ -85,9 +85,3 @@ private fun parseRange(text: String): DateRange? = runCatching {
     val (start, end) = text.split("..")
     DateRange(LocalDate.parse(start), LocalDate.parse(end))
 }.getOrNull()
-
-/** Difficulties are stored by name. Names of renamed difficulties keep working. */
-fun difficultyOf(name: String?): Difficulty? =
-    Difficulty.entries.firstOrNull { it.name == name } ?: LEGACY_DIFFICULTIES[name]
-
-private val LEGACY_DIFFICULTIES = mapOf("FIENDISH" to Difficulty.BRUTAL)

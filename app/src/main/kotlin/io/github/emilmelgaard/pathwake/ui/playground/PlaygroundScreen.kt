@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,22 +44,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.emilmelgaard.pathwake.AppContainer
 import io.github.emilmelgaard.pathwake.R
 import io.github.emilmelgaard.pathwake.appContainer
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
-import io.github.emilmelgaard.pathwake.ui.common.difficultyName
+import io.github.emilmelgaard.pathwake.puzzle.Preset
+import io.github.emilmelgaard.pathwake.ui.common.DifficultyChips
 import io.github.emilmelgaard.pathwake.ui.common.mechanicNames
 import io.github.emilmelgaard.pathwake.ui.puzzle.PuzzlePanel
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
-import kotlinx.coroutines.flow.map
 
 @Composable
 fun PlaygroundScreen(
-    initialDifficulty: Difficulty,
+    initialDifficulty: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     container: AppContainer = LocalContext.current.appContainer,
     viewModel: PlaygroundViewModel = viewModel {
-        PlaygroundViewModel(initialDifficulty, container.settings.settings.map { it.disabledMechanics })
+        PlaygroundViewModel(initialDifficulty, container.settings.settings)
     }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,7 +71,7 @@ fun PlaygroundScreen(
         onToggleSolution = viewModel::toggleSolution,
         onSolved = {
             // Drawing the shown solution doesn't count as solving it.
-            if (!state.showSolution) state.puzzle?.difficulty?.let(container.progress::solved)
+            if (!state.showSolution && state.puzzle != null) container.progress.solved(state.difficulty)
             viewModel.onSolved()
         },
         modifier = modifier,
@@ -86,7 +84,7 @@ fun PlaygroundScreen(
 internal fun PlaygroundScreen(
     state: PlaygroundUiState,
     onBack: () -> Unit,
-    onSelectDifficulty: (Difficulty) -> Unit,
+    onSelectDifficulty: (String) -> Unit,
     onNewPuzzle: () -> Unit,
     onToggleSolution: () -> Unit,
     onSolved: () -> Unit,
@@ -137,22 +135,14 @@ internal fun PlaygroundScreen(
 @Composable
 private fun PlaygroundControls(
     state: PlaygroundUiState,
-    onSelectDifficulty: (Difficulty) -> Unit,
+    onSelectDifficulty: (String) -> Unit,
     onNewPuzzle: () -> Unit,
     onToggleSolution: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.difficulty), style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Difficulty.entries.forEach { difficulty ->
-                FilterChip(
-                    selected = difficulty == state.difficulty,
-                    onClick = { onSelectDifficulty(difficulty) },
-                    label = { Text(difficultyName(difficulty)) }
-                )
-            }
-        }
+        DifficultyChips(state.difficulty, onSelectDifficulty, difficulties = state.difficulties)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onNewPuzzle) { Text(stringResource(R.string.new_puzzle)) }
             OutlinedButton(onClick = onToggleSolution, enabled = state.puzzle != null) {
@@ -243,7 +233,7 @@ private fun PlaygroundScreenPreview() {
     PathwakeTheme {
         PlaygroundScreen(
             state = PlaygroundUiState(
-                puzzle = Generator.generate(Difficulty.HARD, 3),
+                puzzle = Generator.generate(Preset.HARD.recipe, 3),
                 generating = false,
                 solvedCount = 2
             ),

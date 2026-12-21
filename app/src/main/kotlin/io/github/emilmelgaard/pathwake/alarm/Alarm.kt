@@ -1,6 +1,6 @@
 package io.github.emilmelgaard.pathwake.alarm
 
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -23,6 +23,7 @@ data class Occurrence(val at: ZonedDateTime, val alarms: List<Alarm>)
  *
  * @property pauses days on which a repeating alarm doesn't ring (for example vacations).
  * @property skippedDate a repeating alarm doesn't ring on this day ("skip next").
+ * @property difficulty the id of the alarm's difficulty (see `Difficulty`).
  * @property puzzleCount number of puzzles to solve to stop the alarm.
  * @property autoSilence when the alarm stops ringing by itself if its puzzles aren't solved.
  * @property volume the alarm volume while this alarm rings, in percent of the device's alarm volume range; null: the
@@ -37,7 +38,7 @@ data class Alarm(
     val date: LocalDate? = null,
     val pauses: List<DateRange> = emptyList(),
     val skippedDate: LocalDate? = null,
-    val difficulty: Difficulty = Difficulty.MEDIUM,
+    val difficulty: String = Preset.MEDIUM.name,
     val puzzleCount: Int = 1,
     val autoSilence: AutoSilence = AutoSilence.DEFAULT,
     val sound: AlarmSound = AlarmSound.Default,

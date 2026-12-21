@@ -6,7 +6,7 @@ import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.alarm.DateRange
 import io.github.emilmelgaard.pathwake.data.FakeAlarmRepository
-import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Preset
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -145,7 +145,7 @@ class AlarmEditorViewModelTest {
 
     @Test
     fun newAlarm_startsWithTheDefaults() = runTest(dispatcher) {
-        val defaults = Alarm(difficulty = Difficulty.HARD, puzzleCount = 3, sound = AlarmSound.Silent, vibrate = false)
+        val defaults = Alarm(difficulty = Preset.HARD.name, puzzleCount = 3, sound = AlarmSound.Silent, vibrate = false)
         val viewModel = AlarmEditorViewModel(0, FakeAlarmRepository(), { now }, flowOf(now)) { defaults }
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -163,7 +163,7 @@ class AlarmEditorViewModelTest {
         val repository = FakeAlarmRepository()
         val viewModel = viewModel(repository)
         viewModel.setLabel("Run")
-        viewModel.setDifficulty(Difficulty.EXPERT)
+        viewModel.setDifficulty(Preset.EXPERT.name)
         viewModel.addPause(DateRange(today.minusDays(5), today.minusDays(1)))
 
         var saved: SavedAlarm? = null
@@ -171,7 +171,7 @@ class AlarmEditorViewModelTest {
         advanceUntilIdle()
 
         val stored = repository.current.single()
-        assertEquals(Alarm(id = stored.id, label = "Run", difficulty = Difficulty.EXPERT), stored)
+        assertEquals(Alarm(id = stored.id, label = "Run", difficulty = Preset.EXPERT.name), stored)
         assertEquals(SavedAlarm(stored.id, now.plusHours(1), Duration.ofHours(1)), saved)
         assertFalse(viewModel.state.isNew)
         assertFalse(viewModel.state.isDirty)

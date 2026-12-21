@@ -234,7 +234,7 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
    - 8a. *(done, #28, #29)* Symbol switches: Settings > Puzzles > Puzzle symbols, with one-cell puzzles as icons (Color-blind marks
      moved to the same section); the generator excludes the kinds that are off, also as the symbols an elimination
      mark cancels, and gives the same puzzles as before when nothing is off.
-   - 8b. Difficulties as data: preset recipes in `:puzzle`, difficulty ids in alarms, settings and the ringing
+   - 8b. *(done, #30)* Difficulties as data: preset recipes in `:puzzle`, difficulty ids in alarms, settings and the ringing
      session; the difficulties list with add, rename, reorder, delete and restore defaults.
      - Settings > Puzzles > Difficulties: arrows move a difficulty up or down; its menu has Try a puzzle, Rename,
        Copy (added right after it, as "Hard (copy)") and Delete (says how many alarms have it and which difficulty

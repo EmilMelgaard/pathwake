@@ -214,6 +214,8 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
        links the privacy policy in *Settings* > *About*, as Play requires *(#17)*.
      - The closed test (track Alpha, v0.3.1) was approved and went live on 8 December 2026. Next: 12 testers opted
        in for 14 days in a row (which new personal accounts need for production access), then production.
+     - Releases upload to the closed test from the release workflow after the maintainer approves the `play` job,
+       signing in keylessly with workload identity federation (no stored Google credentials).
 
 Ideas for later: home-screen widget, solve statistics/streaks, global vacation mode, daily puzzle without alarm.
 

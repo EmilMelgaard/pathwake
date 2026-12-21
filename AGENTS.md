@@ -93,6 +93,9 @@ android docs search "<query>"               # official Android knowledge base
 - Fix lint warnings rather than suppressing them; keep the lint report clean.
 - Add unit tests for logic in `app/src/test` or `puzzle/src/test`, Compose UI tests in `app/src/androidTest`.
 - Check UI changes on both the tablet and the phone emulator (landscape and portrait).
+- Nothing reaches Google Play testers (the closed test, or any other track) without the user's explicit approval for
+  that release: don't create, roll out or send Play Console releases for review, approve `play` environment
+  deployments, or set up the Play upload credentials and `PLAY_TRACK` unasked. GitHub releases don't reach Play.
 - Before merging a dependency update (including Dependabot's), check that every check passed, not just the required
   `build`: CodeQL's `Analyze (java-kotlin)` must pass too. A "neutral" CodeQL result means its analysis failed.
 - Never commit keystores, passwords, or Play service-account JSON (see `.gitignore`, RELEASING.md).

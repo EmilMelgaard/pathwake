@@ -7,10 +7,12 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.data.difficultyOf
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import java.time.DayOfWeek
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -69,6 +71,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
                 autoSilence = p[DEFAULT_AUTO_SILENCE]?.let(::autoSilenceOf) ?: alarm.autoSilence,
                 sound = p[DEFAULT_SOUND]?.let { AlarmSound.parse(it, p[DEFAULT_SOUND_TITLE]) } ?: alarm.sound,
                 vibrate = p[DEFAULT_VIBRATE] ?: alarm.vibrate
+            ),
+            disabledMechanics = Settings.allowedDisabled(
+                p[DISABLED_MECHANICS].orEmpty().mapNotNull { enumOf<Mechanic>(it) }.toSet()
             )
         )
     }
@@ -88,6 +93,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
         p[DEFAULT_SOUND] = alarm.sound.key
         alarm.sound.title?.let { p[DEFAULT_SOUND_TITLE] = it } ?: p.remove(DEFAULT_SOUND_TITLE)
         p[DEFAULT_VIBRATE] = alarm.vibrate
+        p[DISABLED_MECHANICS] = Settings.allowedDisabled(s.disabledMechanics).map { it.name }.toSet()
     }
 
     private inline fun <reified E : Enum<E>> enumOf(name: String?): E? = enumValues<E>().firstOrNull { it.name == name }
@@ -107,6 +113,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>, scope: C
         val DEFAULT_SOUND = stringPreferencesKey("default_sound")
         val DEFAULT_SOUND_TITLE = stringPreferencesKey("default_sound_title")
         val DEFAULT_VIBRATE = booleanPreferencesKey("default_vibrate")
+        val DISABLED_MECHANICS = stringSetPreferencesKey("disabled_mechanics")
 
         /** -1: never, 0: when the sound ends, otherwise minutes. */
         fun autoSilenceMinutes(silence: AutoSilence) = when (silence) {

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.GeneratedPuzzle
 import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import io.github.emilmelgaard.pathwake.ring.RingingController
 import io.github.emilmelgaard.pathwake.ring.RingingSession
 import kotlin.time.Duration
@@ -13,12 +14,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -36,23 +38,28 @@ data class RingingUiState(
     val finished: Boolean = false
 )
 
+/** @param disabledMechanics the puzzle kinds that are turned off in the settings. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RingingViewModel(
     private val controller: RingingController,
+    disabledMechanics: Flow<Set<Mechanic>> = flowOf(emptySet()),
     private val generatorDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val solvedPause: Duration = 800.milliseconds
 ) : ViewModel() {
-    private data class PuzzleKey(val difficulty: Difficulty, val seed: Long)
+    private data class PuzzleKey(val difficulty: Difficulty, val seed: Long, val excluded: Set<Mechanic>)
 
     /** Number of the puzzle that was just solved. */
     private val solvedNumber = MutableStateFlow<Int?>(null)
 
-    private val puzzle = controller.session
-        .map { session -> session?.let { PuzzleKey(it.difficulty, it.puzzleSeed) } }
+    private val puzzle = combine(controller.session, disabledMechanics) { session, disabled ->
+        session?.let { PuzzleKey(it.difficulty, it.puzzleSeed, disabled) }
+    }
         .distinctUntilChanged()
         .transformLatest { key ->
             emit(null)
-            if (key != null) emit(withContext(generatorDispatcher) { Generator.generate(key.difficulty, key.seed) })
+            if (key != null) {
+                emit(withContext(generatorDispatcher) { Generator.generate(key.difficulty, key.seed, key.excluded) })
+            }
         }
 
     val uiState: StateFlow<RingingUiState> = combine(controller.session, puzzle, solvedNumber) {

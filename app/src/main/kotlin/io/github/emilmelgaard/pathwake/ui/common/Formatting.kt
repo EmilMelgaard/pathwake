@@ -17,6 +17,8 @@ import io.github.emilmelgaard.pathwake.alarm.AlarmSchedule
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
@@ -141,6 +143,30 @@ fun difficultyName(difficulty: Difficulty): String = stringResource(
         Difficulty.BRUTAL -> R.string.difficulty_brutal
     }
 )
+
+@Composable
+fun mechanicName(mechanic: Mechanic): String = stringResource(
+    when (mechanic) {
+        Mechanic.DOTS -> R.string.mechanic_dots
+        Mechanic.GAPS -> R.string.mechanic_gaps
+        Mechanic.SQUARES -> R.string.mechanic_squares
+        Mechanic.STARS -> R.string.mechanic_stars
+        Mechanic.TRIANGLES -> R.string.mechanic_triangles
+        Mechanic.TETRIS -> R.string.mechanic_tetris
+        Mechanic.NEGATIVE_TETRIS -> R.string.mechanic_negative_tetris
+        Mechanic.ELIMINATION -> R.string.mechanic_elimination
+        Mechanic.SYMMETRY -> R.string.mechanic_symmetry
+        Mechanic.MULTIPLE_STARTS_AND_EXITS -> R.string.mechanic_multiple_starts_exits
+    }
+)
+
+/** The puzzle kinds in [mechanics], in the order the settings list them: "Triangles, Gaps". */
+@Composable
+fun mechanicNames(mechanics: Set<Mechanic>): String =
+    (Generator.BASIC_MECHANICS + Generator.ADVANCED_MECHANICS + Generator.LAYOUT_MECHANICS)
+        .filter { it in mechanics }
+        .map { mechanicName(it) }
+        .joinToString()
 
 /** "Hard · 2 puzzles". */
 @Composable

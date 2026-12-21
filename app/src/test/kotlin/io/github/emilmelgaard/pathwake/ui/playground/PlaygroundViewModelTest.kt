@@ -1,8 +1,11 @@
 package io.github.emilmelgaard.pathwake.ui.playground
 
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -12,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,9 +31,33 @@ class PlaygroundViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private val disabled = MutableStateFlow(emptySet<Mechanic>())
+
     private fun TestScope.viewModel(): PlaygroundViewModel {
         var seed = 0L
-        return PlaygroundViewModel(generatorDispatcher = dispatcher, nextSeed = { seed++ }).also { advanceUntilIdle() }
+        return PlaygroundViewModel(
+            disabledMechanics = disabled,
+            generatorDispatcher = dispatcher,
+            nextSeed = { seed++ }
+        ).also { advanceUntilIdle() }
+    }
+
+    @Test
+    fun turningKindsOff_givesANewPuzzleWithoutThem() = runTest(dispatcher) {
+        val vm = viewModel()
+        val first = vm.uiState.value.puzzle
+
+        val off = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.TRIANGLES, Mechanic.TETRIS)
+        disabled.value = off
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(off, state.disabledMechanics)
+        assertNotEquals(first, state.puzzle)
+        assertEquals(
+            setOf(Mechanic.STARS),
+            state.puzzle?.mechanics.orEmpty() intersect Generator.BASIC_MECHANICS.toSet()
+        )
     }
 
     @Test

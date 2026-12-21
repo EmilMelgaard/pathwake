@@ -42,25 +42,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.emilmelgaard.pathwake.AppContainer
 import io.github.emilmelgaard.pathwake.R
 import io.github.emilmelgaard.pathwake.appContainer
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
 import io.github.emilmelgaard.pathwake.puzzle.Generator
-import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import io.github.emilmelgaard.pathwake.ui.common.difficultyName
+import io.github.emilmelgaard.pathwake.ui.common.mechanicNames
 import io.github.emilmelgaard.pathwake.ui.puzzle.PuzzlePanel
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun PlaygroundScreen(
     initialDifficulty: Difficulty,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: PlaygroundViewModel = viewModel { PlaygroundViewModel(initialDifficulty) }
+    container: AppContainer = LocalContext.current.appContainer,
+    viewModel: PlaygroundViewModel = viewModel {
+        PlaygroundViewModel(initialDifficulty, container.settings.settings.map { it.disabledMechanics })
+    }
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val container = LocalContext.current.appContainer
     val settings by container.settings.current.collectAsStateWithLifecycle()
     PlaygroundScreen(
         state = state,
@@ -158,8 +161,7 @@ private fun PlaygroundControls(
         }
         state.puzzle?.let { generated ->
             val puzzle = generated.puzzle
-            val mechanics = generated.mechanics.map { mechanicName(it) }.joinToString()
-                .ifEmpty { stringResource(R.string.no_symbols) }
+            val mechanics = mechanicNames(generated.mechanics).ifEmpty { stringResource(R.string.no_symbols) }
             val solutions = generated.solutionCount?.let {
                 pluralStringResource(R.plurals.solution_count, it, it)
             } ?: stringResource(R.string.solution_count_unknown)
@@ -173,6 +175,13 @@ private fun PlaygroundControls(
                     state.generationMillis
                 ),
                 style = MaterialTheme.typography.bodySmall
+            )
+        }
+        if (state.disabledMechanics.isNotEmpty()) {
+            Text(
+                stringResource(R.string.playground_turned_off, mechanicNames(state.disabledMechanics)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
@@ -226,22 +235,6 @@ private fun PuzzleArea(
 }
 
 internal const val PUZZLE_TAG = "puzzle"
-
-@Composable
-private fun mechanicName(mechanic: Mechanic) = stringResource(
-    when (mechanic) {
-        Mechanic.DOTS -> R.string.mechanic_dots
-        Mechanic.GAPS -> R.string.mechanic_gaps
-        Mechanic.SQUARES -> R.string.mechanic_squares
-        Mechanic.STARS -> R.string.mechanic_stars
-        Mechanic.TRIANGLES -> R.string.mechanic_triangles
-        Mechanic.TETRIS -> R.string.mechanic_tetris
-        Mechanic.NEGATIVE_TETRIS -> R.string.mechanic_negative_tetris
-        Mechanic.ELIMINATION -> R.string.mechanic_elimination
-        Mechanic.SYMMETRY -> R.string.mechanic_symmetry
-        Mechanic.MULTIPLE_STARTS_AND_EXITS -> R.string.mechanic_multiple_starts_exits
-    }
-)
 
 @Preview(showBackground = true, widthDp = 1280, heightDp = 800)
 @Preview(showBackground = true, widthDp = 411, heightDp = 891)

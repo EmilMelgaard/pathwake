@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.PreferencesSerializer
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import java.io.File
 import java.time.DayOfWeek
 import kotlinx.coroutines.test.TestScope
@@ -51,7 +53,8 @@ class SettingsRepositoryTest {
                 autoSilence = AutoSilence.WhenSoundEnds,
                 sound = AlarmSound.Custom("1_Birds.mp3", "Birds"),
                 vibrate = true
-            )
+            ),
+            disabledMechanics = setOf(Mechanic.TRIANGLES, Mechanic.ELIMINATION, Mechanic.SYMMETRY)
         )
         val repository = repository()
         repository.update { changed }
@@ -62,5 +65,12 @@ class SettingsRepositoryTest {
         }
         assertEquals(null, repository.get().firstDayOfWeek)
         assertEquals(AutoSilence.Never, repository.get().alarmDefaults.autoSilence)
+    }
+
+    @Test
+    fun turningOffEveryBasicKind_leavesThemOn() = runTest {
+        val repository = repository()
+        repository.update { it.copy(disabledMechanics = Generator.BASIC_MECHANICS.toSet() + Mechanic.GAPS) }
+        assertEquals(setOf(Mechanic.GAPS), repository.get().disabledMechanics)
     }
 }

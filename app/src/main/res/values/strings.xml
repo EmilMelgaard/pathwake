@@ -42,6 +42,8 @@
     <string name="mechanic_elimination">Elimination</string>
     <string name="mechanic_symmetry">Symmetry</string>
     <string name="mechanic_multiple_starts_exits">Multiple starts/exits</string>
+    <!-- Example: "Turned off in Settings: Triangles, Gaps" -->
+    <string name="playground_turned_off">Turned off in Settings: %1$s</string>
     <string name="back">Back</string>
 
     <!-- Alarm list -->
@@ -219,6 +221,19 @@
     <string name="lock_volume_buttons">Keep ringing alarms loud</string>
     <string name="lock_volume_buttons_hint">Volume buttons can\'t turn down a ringing alarm</string>
     <string name="new_alarms">New alarms</string>
+    <string name="puzzles">Puzzles</string>
+    <string name="puzzle_symbols">Puzzle symbols</string>
+    <string name="puzzle_symbols_all_on">All on</string>
+    <!-- Example: "Off: Triangles, Gaps" -->
+    <string name="puzzle_symbols_off">Off: %1$s</string>
+    <string name="puzzle_symbols_intro">What you turn off is left out of all puzzles, in alarms and in the playground. Each difficulty still mixes as many kinds as usual, from the ones that are on.</string>
+    <string name="puzzle_symbols_few">With few kinds on, the harder difficulties have fewer to mix, so their puzzles get a little easier.</string>
+    <string name="puzzle_symbols_basic">Symbols</string>
+    <string name="puzzle_symbols_advanced">Symbols that change others</string>
+    <string name="puzzle_symbols_layout">Board</string>
+    <string name="puzzle_symbols_last">At least one symbol stays on</string>
+    <!-- Subtractive blocks can only be on while blocks are on. -->
+    <string name="puzzle_symbols_needs_blocks">Needs blocks</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System default</string>

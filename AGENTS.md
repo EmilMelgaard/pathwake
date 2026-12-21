@@ -19,7 +19,8 @@ one chunk per branch + pull request; keep the plan updated when decisions change
     - `system`: the Android side: `setAlarmClock` (`AndroidExactAlarms`), receivers, `RingingService` (sound,
       vibration, volume, auto-silence), `AlarmPlayer`, `SoundLibrary` (custom files, device tones, fallbacks),
       notifications, permissions, SharedPreferences stores.
-    - `settings`: app-wide `Settings` in DataStore (`SettingsRepository`), including the defaults for new alarms.
+    - `settings`: app-wide `Settings` in DataStore (`SettingsRepository`), including the defaults for new alarms and
+      the puzzle kinds that are turned off (passed to `Generator.generate` as `excluded`).
     - `data`: Room 2.8 (KSP, exported schemas in `app/schemas`, migrations tested in `MigrationTest`) behind
       `AlarmRepository`. The UI gets a `SchedulingAlarmRepository` that reschedules after every change.
     - `ui`: one package per screen with a ViewModel; `ui/common` has formatting, the app-wide `Messenger`

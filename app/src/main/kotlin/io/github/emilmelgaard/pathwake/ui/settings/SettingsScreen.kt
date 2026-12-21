@@ -77,11 +77,12 @@ data class SettingsActions(
     val onUpdate: ((Settings) -> Settings) -> Unit = {},
     val onVolumeChange: (Int) -> Unit = {},
     val onTestSound: (Boolean) -> Unit = {},
-    val onOpenLink: (String) -> Unit = {}
+    val onOpenLink: (String) -> Unit = {},
+    val onOpenPuzzleSymbols: () -> Unit = {}
 )
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(onBack: () -> Unit, onOpenPuzzleSymbols: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val container = context.appContainer
     val settings by container.settings.current.collectAsStateWithLifecycle()
@@ -120,7 +121,8 @@ fun SettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     player.stop()
                 }
             },
-            onOpenLink = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+            onOpenLink = { url -> context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) },
+            onOpenPuzzleSymbols = onOpenPuzzleSymbols
         ),
         modifier = modifier
     )
@@ -168,6 +170,8 @@ fun SettingsContent(
                     actions.onUpdate { it.copy(alarmDefaults = change(it.alarmDefaults)) }
                 }
                 HorizontalDivider()
+                PuzzleSettings(settings, actions)
+                HorizontalDivider()
                 AppearanceSettings(settings, actions)
                 HorizontalDivider()
                 About(version, actions)
@@ -177,7 +181,7 @@ fun SettingsContent(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
@@ -258,6 +262,22 @@ private fun NewAlarmSettings(defaults: AlarmDefaults, onChange: ((AlarmDefaults)
 }
 
 @Composable
+private fun PuzzleSettings(settings: Settings, actions: SettingsActions) {
+    SectionTitle(stringResource(R.string.puzzles))
+    ValueRow(
+        stringResource(R.string.puzzle_symbols),
+        puzzleSymbolsSummary(settings.disabledMechanics),
+        onClick = actions.onOpenPuzzleSymbols
+    )
+    SwitchRow(
+        title = stringResource(R.string.color_marks),
+        description = stringResource(R.string.color_marks_hint),
+        checked = settings.colorMarks,
+        onCheckedChange = { on -> actions.onUpdate { it.copy(colorMarks = on) } }
+    )
+}
+
+@Composable
 private fun AppearanceSettings(settings: Settings, actions: SettingsActions) {
     SectionTitle(stringResource(R.string.appearance))
     ChoiceField(
@@ -276,12 +296,6 @@ private fun AppearanceSettings(settings: Settings, actions: SettingsActions) {
             onCheckedChange = { on -> actions.onUpdate { it.copy(dynamicColor = on) } }
         )
     }
-    SwitchRow(
-        title = stringResource(R.string.color_marks),
-        description = stringResource(R.string.color_marks_hint),
-        checked = settings.colorMarks,
-        onCheckedChange = { on -> actions.onUpdate { it.copy(colorMarks = on) } }
-    )
     val localeFirstDay = WeekFields.of(currentLocale()).firstDayOfWeek
     ChoiceField(
         label = stringResource(R.string.first_day_of_week),

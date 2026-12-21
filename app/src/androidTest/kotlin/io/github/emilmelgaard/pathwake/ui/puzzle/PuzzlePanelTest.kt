@@ -2,23 +2,27 @@ package io.github.emilmelgaard.pathwake.ui.puzzle
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.emilmelgaard.pathwake.puzzle.Direction
+import io.github.emilmelgaard.pathwake.puzzle.Elimination
 import io.github.emilmelgaard.pathwake.puzzle.Exit
 import io.github.emilmelgaard.pathwake.puzzle.Pos
 import io.github.emilmelgaard.pathwake.puzzle.Puzzle
 import io.github.emilmelgaard.pathwake.puzzle.Square
 import io.github.emilmelgaard.pathwake.puzzle.SymbolColor
 import io.github.emilmelgaard.pathwake.puzzle.Symmetry
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -91,6 +95,32 @@ class PuzzlePanelTest {
 
         rule.onNodeWithTag("panel").performCustomAccessibilityActionWithLabel("Draw the line")
         assertEquals(listOf(Pos(0, 0), Pos(2, 0), Pos(4, 0), Pos(6, 0)), solved)
+    }
+
+    @Test
+    fun eliminationMark_pointsOneArmUpAndTwoDown() {
+        val single = Puzzle(
+            width = 1,
+            height = 1,
+            starts = setOf(Pos(0, 2)),
+            exits = listOf(Exit(Pos(2, 0), Direction.RIGHT)),
+            symbols = mapOf(Pos(1, 1) to Elimination())
+        )
+        rule.setContent {
+            PuzzlePanel(single, onSolved = {}, modifier = Modifier.size(320.dp).testTag("panel"))
+        }
+        val image = rule.onNodeWithTag("panel").captureToImage().toPixelMap()
+        val g = PuzzleGeometry(single, image.width.toFloat(), image.height.toFloat())
+        val center = g.toPx(Pos(1, 1))
+        fun colorAt(dx: Float, dy: Float) =
+            image[(center.x + dx * g.unit).roundToInt(), (center.y + dy * g.unit).roundToInt()]
+        val mark = PuzzleColors.Panel.symbol(SymbolColor.WHITE)
+
+        // The upper arm, up to the corners of its flat end; between the lower arms, the panel shows through.
+        for ((dx, dy) in listOf(0f to -0.09f, -0.04f to -0.11f, 0.04f to -0.11f)) {
+            assertEquals("Mark at ($dx, $dy)", mark, colorAt(dx, dy))
+        }
+        assertEquals(PuzzleColors.Panel.panel, colorAt(0f, 0.14f))
     }
 
     @Test

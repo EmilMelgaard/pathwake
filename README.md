@@ -22,7 +22,8 @@ Pathwake is in its first releases (0.x), and feedback is welcome. The decisions 
 ## Features
 
 - **Puzzles:** every puzzle is generated on the spot, so you can't memorize your way out. Six difficulties, from
-  Trivial (a single straight line) to Brutal, and 1 to 10 puzzles per alarm. A playground to practice in. Pathwake
+  Trivial (a single straight line) to Brutal, that you can rename, reorder, copy and fine-tune, and 1 to 10 puzzles
+  per alarm. Turn off the symbols you don't like. A playground to practice in. Pathwake
   doesn't explain the rules: work them out by experimenting, or learn them by playing *The Witness*.
 - **Alarms:** repeat on chosen weekdays, ring once, or ring on a date. Pause an alarm for a vacation, or skip just the
   next one. Test an alarm before you rely on it.

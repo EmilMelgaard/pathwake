@@ -143,7 +143,7 @@
     <string name="alarm_set">Alarm set to ring %1$s</string>
     <string name="alarm_saved">Alarm saved</string>
     <string name="discard_changes_title">Discard changes?</string>
-    <string name="discard_changes_body">Your changes to this alarm haven\'t been saved.</string>
+    <string name="discard_changes_body">Your changes haven\'t been saved.</string>
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
 
@@ -284,6 +284,57 @@
     <string name="restore">Restore</string>
     <string name="deleted_difficulties">Deleted built-in difficulties</string>
     <string name="add_back">Add back</string>
+    <!-- Shown in the summary of a built-in difficulty whose settings were changed. -->
+    <string name="difficulty_changed">Changed</string>
+    <string name="edit">Edit</string>
+    <!-- Title of the difficulty editor. Example: "Edit Hard" -->
+    <string name="edit_difficulty">Edit %1$s</string>
+    <string name="reset_to_built_in">Reset to built-in</string>
+    <string name="difficulty_size_title">Size in cells</string>
+    <string name="width">Width</string>
+    <string name="height">Height</string>
+    <!-- A range of numbers. Example: "4–5" -->
+    <string name="number_range">%1$d–%2$d</string>
+    <!-- Example: "30 %" -->
+    <string name="percent">%1$d %%</string>
+    <string name="kinds_per_puzzle">Kinds per puzzle</string>
+    <string name="level_off">Off</string>
+    <string name="level_rarely">Rarely</string>
+    <string name="level_normally">Normally</string>
+    <string name="level_often">Often</string>
+    <!-- Content description of a kind's frequency buttons. Example: "How often: Triangles" -->
+    <string name="how_often">How often: %1$s</string>
+    <string name="turned_off_in_settings">Turned off in Puzzle symbols</string>
+    <string name="puzzles_with_them">Puzzles that have them</string>
+    <string name="solutions_title">Solutions</string>
+    <string name="max_solutions">At most</string>
+    <string name="more_settings">More settings</string>
+    <string name="fewer_settings">Fewer settings</string>
+    <string name="gap_chance">Puzzles with gaps</string>
+    <string name="multiple_starts_chance">Puzzles with more starts and exits</string>
+    <string name="symmetry_chance">Symmetry puzzles</string>
+    <string name="limits">Limits</string>
+    <string name="initial_symbols">Symbols placed at first</string>
+    <string name="initial_symbols_hint">More are added until the puzzle has no more solutions than allowed</string>
+    <string name="max_symbols">Most symbols</string>
+    <string name="max_dots">Most dots</string>
+    <string name="max_gaps">Most gaps</string>
+    <string name="square_colors">Square colors</string>
+    <string name="rotatable_blocks">Blocks that may be turned</string>
+    <string name="largest_block_area">Largest area filled with blocks</string>
+    <plurals name="cells">
+        <item quantity="one">%1$d cell</item>
+        <item quantity="other">%1$d cells</item>
+    </plurals>
+    <string name="line_length">Line length</string>
+    <string name="line_length_hint">The line passes at least this share of the corners</string>
+    <string name="sample_puzzle">Sample puzzle</string>
+    <string name="checking_recipe">Trying these settings…</string>
+    <!-- Example: "Puzzles take up to 0.4 seconds to make." -->
+    <string name="check_ok">Puzzles take up to %1$s seconds to make.</string>
+    <!-- Example: "Some puzzles take 3.2 seconds to make. A ringing alarm waits that long for its puzzle." -->
+    <string name="check_slow">Some puzzles take %1$s seconds to make. A ringing alarm waits that long for its puzzle.</string>
+    <string name="check_fallback">These settings leave no room for a puzzle, so alarms would get a simple stand-in puzzle instead.</string>
     <string name="appearance">Appearance</string>
     <string name="theme">Theme</string>
     <string name="theme_system">System default</string>

@@ -28,6 +28,7 @@ one chunk per branch + pull request; keep the plan updated when decisions change
       `AlarmRepository`. The UI gets a `SchedulingAlarmRepository` that reschedules after every change.
     - `ui`: one package per screen with a ViewModel; `ui/common` has formatting, the app-wide `Messenger`
       (snackbars) and the `UnsavedChangesGuard`. `Navigation.kt` uses the Material 3 list-detail scene strategy.
+      `ui/difficulties` has the difficulty list and editor; `RecipeEdits` maps recipes to what the editor shows.
     - `ui/ringing`: `RingingActivity` (shows over the lock screen) with the puzzles that stop the alarm.
     - `PathwakeApplication` holds the `AppContainer` (manual DI). ViewModels take the repository and a `now` clock.
   - Everything the alarm engine touches is direct-boot aware and lives in device-protected storage, so alarms ring
@@ -44,7 +45,9 @@ one chunk per branch + pull request; keep the plan updated when decisions change
     No Android dependencies. It compiles against the JDK 17 API so nothing JDK 21-only reaches Android.
 - Puzzle positions use a doubled grid (`Pos`): even/even = nodes, odd/odd = cells, mixed = edges. All rule logic lives
   in `Board`, which the validator, solver and generator share. The generator must stay deterministic per seed, so
-  budgets count solver steps, not time.
+  budgets count solver steps, not time. Steps include `Board.work` (fitting blocks), and the generator checks lines
+  through its budget, so any recipe (users can edit them) makes a puzzle in bounded time, falling back to a simple
+  stand-in (`GeneratedPuzzle.fallback`) when it runs out.
 - `applicationId` / `namespace`: `io.github.emilmelgaard.pathwake` (permanent once on Play, never change).
 - `minSdk` 29, `targetSdk` 37, `compileSdk` 37.2 (minor API level, set via `compileSdk { version = release(37) { ... } }`).
 - All dependency and plugin versions live in `gradle/libs.versions.toml`; never hard-code versions in build files.

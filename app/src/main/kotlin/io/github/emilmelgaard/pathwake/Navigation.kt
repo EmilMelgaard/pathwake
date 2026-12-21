@@ -25,6 +25,7 @@ import io.github.emilmelgaard.pathwake.ui.common.LocalUnsavedChangesGuard
 import io.github.emilmelgaard.pathwake.ui.common.Messenger
 import io.github.emilmelgaard.pathwake.ui.common.UnsavedChangesGuard
 import io.github.emilmelgaard.pathwake.ui.difficulties.DifficultiesScreen
+import io.github.emilmelgaard.pathwake.ui.difficulties.DifficultyEditorScreen
 import io.github.emilmelgaard.pathwake.ui.editor.AlarmEditorScreen
 import io.github.emilmelgaard.pathwake.ui.playground.PlaygroundScreen
 import io.github.emilmelgaard.pathwake.ui.settings.PuzzleSymbolsScreen
@@ -100,8 +101,12 @@ fun MainNavigation() {
                 entry<DifficultyList> {
                     DifficultiesScreen(
                         onBack = { backStack.remove(DifficultyList) },
-                        onTryPuzzle = { backStack.add(Playground(it)) }
+                        onTryPuzzle = { backStack.add(Playground(it)) },
+                        onEdit = { backStack.add(DifficultyEditor(it)) }
                     )
+                }
+                entry<DifficultyEditor> { key ->
+                    DifficultyEditorScreen(key.id, onClose = { backStack.remove(key) })
                 }
             }
         )

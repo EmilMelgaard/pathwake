@@ -50,7 +50,8 @@ one chunk per branch + pull request; keep the plan updated when decisions change
 - Release: R8 minify + resource shrinking. Signing config only exists when `RELEASE_KEYSTORE_FILE` is provided (see RELEASING.md).
 - GitHub Actions are pinned in `.github/workflows/actions.lock`: after changing any `uses:`, run `gh actions-lock`.
   Release signing secrets live in the `release` environment; in workflows only the `sign` job may use them (no
-  Gradle, no third-party actions there).
+  Gradle, no third-party actions there). The `play` job uploads to Google Play keylessly (workload identity
+  federation, Google Cloud project `pathwake-play`; see RELEASING.md); never create a service-account key.
 
 ## Commands (Windows: `.\gradlew.bat`)
 
@@ -95,7 +96,8 @@ android docs search "<query>"               # official Android knowledge base
 - Check UI changes on both the tablet and the phone emulator (landscape and portrait).
 - Nothing reaches Google Play testers (the closed test, or any other track) without the user's explicit approval for
   that release: don't create, roll out or send Play Console releases for review, approve `play` environment
-  deployments, or set up the Play upload credentials and `PLAY_TRACK` unasked. GitHub releases don't reach Play.
+  deployments (approving one releases to the testers), or change the Play upload setup and `PLAY_*` variables
+  unasked. A pushed tag's `play` job waits for approval; the GitHub release doesn't reach Play.
 - Before merging a dependency update (including Dependabot's), check that every check passed, not just the required
   `build`: CodeQL's `Analyze (java-kotlin)` must pass too. CodeQL doesn't run on Dependabot's pull requests (their
   `CodeQL` check is "neutral": configurations not found), so cherry-pick Dependabot's commits onto an own branch and

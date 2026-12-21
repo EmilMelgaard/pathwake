@@ -10,7 +10,9 @@ Pushing a tag `vMAJOR.MINOR.PATCH` runs [.github/workflows/release.yml](.github/
 3. **github:** checks that both files are signed with the release certificate, attests their provenance (see
    [SECURITY.md](SECURITY.md#verifying-a-download)) and publishes a GitHub release with the APK, its SHA-256, the
    certificate's SHA-256 and generated release notes. `0.x` versions are marked as pre-releases.
-4. **play:** uploads the AAB to Google Play (only once Play credentials are configured, see below).
+4. **play:** uploads the AAB to Google Play once `github` has checked it. This job runs in the `play` environment,
+   so it also **waits for your approval**; approve it to release to the Play testers, or reject it to keep the
+   release on GitHub only. See [Automated Play uploads](#4-automated-play-uploads).
 
 ```sh
 git tag v0.1.0
@@ -90,7 +92,7 @@ for production access, so start it early. Play Console's menus move around; sear
       e-mail or URL, e.g. `https://github.com/EmilMelgaard/pathwake/issues`.
    2. *Create new release* and upload `pathwake-X.Y.Z.aab` from the `signed` artifact of the tag's Release run
       (Actions > Release > the run > Artifacts). The Play API can only upload to apps that already have a release, so
-      this first one is manual.
+      this first one is manual; the `play` job uploads later ones.
    3. Send the changes for review (*Publishing overview*). Closed tests are reviewed; that can take a few days.
    4. Once approved, share the opt-in link, `https://play.google.com/apps/testing/io.github.emilmelgaard.pathwake`
       (Play doesn't e-mail testers). Testers accept it with the Google account they use on their device and install
@@ -131,23 +133,38 @@ exact alarms; enter the use case manually):
   `https://youtu.be/0aN8-IL9SzQ`. Play didn't ask for this declaration for the closed test.
 ### 4. Automated Play uploads
 
-Not set up yet: without `PLAY_SERVICE_ACCOUNT_JSON` the `play` job skips the upload, so a tag only makes a GitHub
-release, and Play releases are made by hand in Play Console. Releases to Play testers need the maintainer's approval.
+The `play` job signs in to Google Play without a stored key, with
+[workload identity federation](https://github.com/google-github-actions/auth): GitHub gives the job a short-lived
+token that says which repository, workflow, tag and environment it runs in, and Google Cloud only exchanges it for
+the upload service account's credentials if they match. Approving the job sends the release to Google's review; the
+track's testers get it once it's approved. Nothing reaches Play testers without your approval.
 
-1. In Google Cloud, create a project, enable the **Google Play Android Developer API**, create a service account and
-   download a JSON key.
-2. In Play Console > Users and permissions, invite the service-account e-mail and grant release permissions for this app.
-3. Store the key in the `play` environment (only `v*` tags can use it), then delete the local JSON file:
-   `Get-Content -Raw service-account.json | gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play`. Grant the
-   service account only the release permissions it needs.
-4. Add yourself as a required reviewer of the `play` environment, so every upload waits for your approval.
+What was set up (Google Cloud project `pathwake-play`, number 698218797664):
 
-Optional repository variables (`gh variable set NAME --body VALUE`):
+1. The **Google Play Android Developer**, IAM, IAM Service Account Credentials and Security Token Service APIs are
+   enabled.
+2. Service account `play-upload@pathwake-play.iam.gserviceaccount.com`, without roles or keys. Never create a key
+   for it.
+3. Workload identity pool `github` with OIDC provider `pathwake-release` (issuer
+   `https://token.actions.githubusercontent.com`). Its attribute condition only accepts this repository
+   (`repository_id` 1469937172, owner 18086104), `release.yml` on a `v*` tag, in the `play` environment. Creating
+   pools needs the *Workload Identity Pool Admin* role, which project owners don't have; grant it to yourself while
+   changing them.
+4. The pool's identities with `attribute.repository_id/1469937172` may impersonate the service account (*Workload
+   Identity User*).
+5. In Play Console > Users and permissions, the service account has *Release apps to testing tracks* for Pathwake
+   (plus the read-only defaults). To release to production through it, it also needs *Release to production*.
+6. The `play` environment only allows `v*` tags and requires your approval.
 
-| Variable              | Default    | Notes                                                       |
-|-----------------------|------------|-------------------------------------------------------------|
-| `PLAY_TRACK`          | `internal` | `internal`, `alpha` (closed), `beta` (open), `production`. Set it to `alpha` while the closed test runs |
-| `PLAY_RELEASE_STATUS` | `draft`    | Set to `completed` once the app has been published once     |
+Repository variables (`gh variable set NAME --body VALUE`); the `play` job is skipped while `PLAY_SERVICE_ACCOUNT`
+is empty:
+
+| Variable                          | Value                                                                    |
+|-----------------------------------|--------------------------------------------------------------------------|
+| `PLAY_SERVICE_ACCOUNT`            | `play-upload@pathwake-play.iam.gserviceaccount.com`                      |
+| `PLAY_WORKLOAD_IDENTITY_PROVIDER` | `projects/698218797664/locations/global/workloadIdentityPools/github/providers/pathwake-release` |
+| `PLAY_TRACK`                      | `alpha` (the closed test). Default `internal`; also `beta` (open), `production` |
+| `PLAY_RELEASE_STATUS`             | `completed`: sent to review, then rolled out. Default `draft`: roll it out in Play Console |
 
 ## Repository security
 
@@ -158,5 +175,7 @@ Optional repository variables (`gh variable set NAME --body VALUE`):
 - **Rulesets:** `main` only changes through pull requests whose `build` check passed, and can't be force-pushed or
   deleted. `v*` tags can't be moved or deleted, and only admins can create them.
 - **Releases are immutable**: once published, their files and tag can't be changed.
+- **Environments:** `release` (the signing secrets) and `play` (Google Play access) only run for `v*` tags, after
+  your approval. Google Play access needs no stored key.
 - CodeQL code scanning, secret scanning with push protection, Dependabot alerts and security updates, and private
   vulnerability reporting ([SECURITY.md](SECURITY.md)) are on.

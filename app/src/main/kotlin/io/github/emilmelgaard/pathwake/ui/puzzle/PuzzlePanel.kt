@@ -179,6 +179,36 @@ fun PuzzlePanel(
     }
 }
 
+/**
+ * A puzzle that can't be played, such as a symbol's icon: [line] is drawn as a line without a glow. [margin] is the
+ * panel's padding around the grid in node units (adjacent nodes are 1 apart); exits stick out 0.42. Symbols and dots
+ * are drawn [symbolScale] times their usual size.
+ */
+@Composable
+internal fun PuzzleImage(
+    puzzle: Puzzle,
+    modifier: Modifier = Modifier,
+    line: List<Pos>? = null,
+    margin: Float = PuzzleGeometry.MARGIN,
+    symbolScale: Float = 1f
+) {
+    Canvas(modifier) {
+        val geometry = PuzzleGeometry(puzzle, size.width, size.height, margin)
+        drawPuzzle(
+            geometry,
+            puzzle,
+            PuzzleColors.Panel,
+            colorMarks = false,
+            trace = TraceSnapshot.EMPTY,
+            feedback = line?.let { Feedback.Solved(it) },
+            blink = 0f,
+            solutionHint = null,
+            symbolScale = symbolScale,
+            glow = false
+        )
+    }
+}
+
 private fun DrawScope.drawPuzzle(
     g: PuzzleGeometry,
     puzzle: Puzzle,
@@ -187,9 +217,12 @@ private fun DrawScope.drawPuzzle(
     trace: TraceSnapshot,
     feedback: Feedback?,
     blink: Float,
-    solutionHint: List<Pos>?
+    solutionHint: List<Pos>?,
+    symbolScale: Float = 1f,
+    glow: Boolean = true
 ) {
     val u = g.unit
+    val s = u * symbolScale
     val lineWidth = PuzzleGeometry.LINE_WIDTH * u
     drawRoundRect(colors.panel, g.panelTopLeft, g.panelSize, CornerRadius(0.3f * u))
 
@@ -215,25 +248,25 @@ private fun DrawScope.drawPuzzle(
         val center = g.toPx(cell)
         when (symbol) {
             is Square -> {
-                drawSquare(center, u, color)
-                if (colorMarks) drawColorMark(center, u, symbol.color)
+                drawSquare(center, s, color)
+                if (colorMarks) drawColorMark(center, s, symbol.color)
             }
 
             is Star -> {
-                drawStar(center, u, color)
-                if (colorMarks) drawColorMark(center, u, symbol.color)
+                drawStar(center, s, color)
+                if (colorMarks) drawColorMark(center, s, symbol.color)
             }
 
-            is Triangles -> drawTriangles(center, u, symbol.count, color)
+            is Triangles -> drawTriangles(center, s, symbol.count, color)
 
-            is Tetris -> drawTetris(center, u, symbol, color)
+            is Tetris -> drawTetris(center, s, symbol, color)
 
-            is Elimination -> drawElimination(center, u, color)
+            is Elimination -> drawElimination(center, s, color)
         }
     }
 
     // Dots lie under the line, which hides them.
-    for (dot in puzzle.dots) drawDot(g, puzzle, colors, dot, dotColor(puzzle, colors, dot))
+    for (dot in puzzle.dots) drawDot(g, puzzle, colors, dot, dotColor(puzzle, colors, dot), symbolScale)
 
     val symmetric = puzzle.symmetry != Symmetry.NONE
     solutionHint?.let { hint ->
@@ -280,7 +313,9 @@ private fun DrawScope.drawPuzzle(
         val path = linePath(g, nodes, end?.let { g.toPx(it.x, it.y) })
         val start = g.toPx(nodes.first())
         val glowColor = if (trace.nodes.isEmpty() && feedback is Feedback.Failed) color else colors.lineGlow
-        drawGlow(path, start, glowColor.copy(alpha = if (feedback is Feedback.Solved) 0.9f else 0.6f), lineWidth, u)
+        if (glow) {
+            drawGlow(path, start, glowColor.copy(alpha = if (feedback is Feedback.Solved) 0.9f else 0.6f), lineWidth, u)
+        }
         drawPath(path, color, style = lineStroke(lineWidth))
         drawCircle(color, PuzzleGeometry.START_RADIUS * u, start)
     }
@@ -295,8 +330,14 @@ private fun DrawScope.drawPuzzle(
 private fun dotColor(puzzle: Puzzle, colors: PuzzleColors, dot: Pos): Color =
     puzzle.dotLines[dot]?.let(colors::symmetryLine) ?: colors.dot
 
-private fun DrawScope.drawDot(g: PuzzleGeometry, puzzle: Puzzle, colors: PuzzleColors, dot: Pos, color: Color) =
-    drawPath(hexagonPath(g.toPx(dot), 0.11f * g.unit), color)
+private fun DrawScope.drawDot(
+    g: PuzzleGeometry,
+    puzzle: Puzzle,
+    colors: PuzzleColors,
+    dot: Pos,
+    color: Color,
+    scale: Float = 1f
+) = drawPath(hexagonPath(g.toPx(dot), 0.11f * g.unit * scale), color)
 
 /** Mirror image of a point in node units. */
 private fun mirrorUnits(puzzle: Puzzle, p: Offset): Offset = when (puzzle.symmetry) {

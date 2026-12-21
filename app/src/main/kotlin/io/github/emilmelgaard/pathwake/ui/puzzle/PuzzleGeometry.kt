@@ -11,13 +11,13 @@ import kotlin.math.min
 
 /**
  * Maps between pixels and puzzle node units (adjacent nodes are 1 unit apart) for a puzzle centered in a
- * [width] x [height] pixel area.
+ * [width] x [height] pixel area, on a panel reaching [margin] units beyond the grid.
  */
-internal class PuzzleGeometry(puzzle: Puzzle, width: Float, height: Float) {
+internal class PuzzleGeometry(puzzle: Puzzle, width: Float, height: Float, margin: Float = MARGIN) {
     // A single straight track (one dimension 0) sits in the middle of a square panel, like a door panel.
     private val straight = puzzle.width == 0 || puzzle.height == 0
-    private val panelWidthUnits = (if (straight) max(puzzle.width, puzzle.height) else puzzle.width) + 2 * MARGIN
-    private val panelHeightUnits = (if (straight) max(puzzle.width, puzzle.height) else puzzle.height) + 2 * MARGIN
+    private val panelWidthUnits = (if (straight) max(puzzle.width, puzzle.height) else puzzle.width) + 2 * margin
+    private val panelHeightUnits = (if (straight) max(puzzle.width, puzzle.height) else puzzle.height) + 2 * margin
 
     /** Pixels per node unit. */
     val unit: Float = min(width / panelWidthUnits, height / panelHeightUnits)

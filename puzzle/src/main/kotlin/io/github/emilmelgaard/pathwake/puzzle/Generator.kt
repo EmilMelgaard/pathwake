@@ -32,6 +32,7 @@ enum class Difficulty { TRIVIAL, EASY, MEDIUM, HARD, EXPERT, BRUTAL }
  * @property maxGaps upper bound on gaps.
  * @property rotatableChance probability that a tetris piece may be rotated.
  * @property maxTetrisRegion largest region (in cells) that gets tetris pieces.
+ * @property excluded kinds that are never placed, not even as a symbol an elimination mark cancels.
  */
 data class PuzzleSpec(
     val width: Int,
@@ -46,7 +47,8 @@ data class PuzzleSpec(
     val maxDots: Int = 5,
     val maxGaps: Int = 5,
     val rotatableChance: Float = 0f,
-    val maxTetrisRegion: Int = 10
+    val maxTetrisRegion: Int = 10,
+    val excluded: Set<Mechanic> = emptySet()
 )
 
 /**
@@ -103,21 +105,38 @@ object Generator {
         Mechanic.ELIMINATION
     )
 
-    /** Generates a puzzle for [difficulty]. The same seed always gives the same puzzle. */
-    fun generate(difficulty: Difficulty, seed: Long = Random.nextLong()): GeneratedPuzzle {
+    /** Symbol kinds of which a puzzle can be made on their own. */
+    val BASIC_MECHANICS = listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TRIANGLES, Mechanic.TETRIS)
+
+    /** Symbol kinds that change what other symbols mean. */
+    val ADVANCED_MECHANICS = listOf(Mechanic.NEGATIVE_TETRIS, Mechanic.ELIMINATION)
+
+    /** Kinds that change the board rather than add symbols. */
+    val LAYOUT_MECHANICS = listOf(Mechanic.GAPS, Mechanic.SYMMETRY, Mechanic.MULTIPLE_STARTS_AND_EXITS)
+
+    /**
+     * Generates a puzzle for [difficulty] without the kinds in [excluded]. The difficulty still picks as many kinds as
+     * it would otherwise, from the remaining ones. The same seed (and [excluded]) always gives the same puzzle.
+     */
+    fun generate(
+        difficulty: Difficulty,
+        seed: Long = Random.nextLong(),
+        excluded: Set<Mechanic> = emptySet()
+    ): GeneratedPuzzle {
         if (difficulty == Difficulty.TRIVIAL) return straightLine(seed)
         val random = Random(seed)
         val budget = Budget(STEP_BUDGET)
         var best: Candidate? = null
         for (attempt in 0 until MAX_ATTEMPTS) {
             if (budget.exhausted && best != null) break
-            val candidate = Attempt(spec(difficulty, random), random, budget).run() ?: continue
+            val candidate = Attempt(spec(difficulty, random, excluded), random, budget).run() ?: continue
             if (candidate.meetsTarget) return candidate.toGenerated(difficulty, seed)
             if (best == null || candidate.score < best.score) best = candidate
         }
         best?.let { return it.toGenerated(difficulty, seed) }
         // Practically unreachable. Never loop forever: a hanging generator would mean an alarm that can't be stopped.
-        val easy = PuzzleSpec(3, 3, setOf(Mechanic.DOTS), maxSolutions = Int.MAX_VALUE)
+        val kind = BASIC_MECHANICS.firstOrNull { it !in excluded } ?: Mechanic.DOTS
+        val easy = PuzzleSpec(3, 3, setOf(kind), maxSolutions = Int.MAX_VALUE)
         repeat(100) {
             Attempt(easy, random, Budget(STEP_BUDGET)).run()?.let { return it.toGenerated(difficulty, seed) }
         }
@@ -143,11 +162,16 @@ object Generator {
     fun generate(spec: PuzzleSpec, seed: Long): GeneratedPuzzle? =
         Attempt(spec, Random(seed), Budget(STEP_BUDGET)).run()?.toGenerated(difficulty = null, seed = seed)
 
-    internal fun spec(difficulty: Difficulty, random: Random): PuzzleSpec {
-        val base = listOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TRIANGLES, Mechanic.TETRIS)
-        val advanced = listOf(Mechanic.NEGATIVE_TETRIS, Mechanic.ELIMINATION)
+    internal fun spec(difficulty: Difficulty, random: Random, excluded: Set<Mechanic> = emptySet()): PuzzleSpec {
+        // Subtractive blocks only make sense with blocks.
+        val off = if (Mechanic.TETRIS in excluded) excluded + Mechanic.NEGATIVE_TETRIS else excluded
+        val base = BASIC_MECHANICS.filter { it !in off }
+        val advanced = ADVANCED_MECHANICS.filter { it !in off }
 
-        /** [triangleWeight]: how likely triangles are picked compared with each other base mechanic (0: never). */
+        /**
+         * [triangleWeight]: how likely triangles are picked compared with each other base mechanic (0: never, unless
+         * no other kind is left).
+         */
         fun pick(
             baseCount: Int,
             advancedCount: Int,
@@ -155,9 +179,8 @@ object Generator {
             multiChance: Float,
             triangleWeight: Float = 1f
         ): Set<Mechanic> = buildSet {
-            val options = base.associateWith { if (it == Mechanic.TRIANGLES) triangleWeight else 1f }
-                .filterValues { it > 0f }
-                .toMutableMap()
+            val weights = base.associateWith { if (it == Mechanic.TRIANGLES) triangleWeight else 1f }
+            val options = weights.filterValues { it > 0f }.ifEmpty { weights.mapValues { 1f } }.toMutableMap()
             repeat(minOf(baseCount, options.size)) {
                 var r = random.nextFloat() * options.values.sum()
                 val chosen = options.keys.firstOrNull {
@@ -169,16 +192,19 @@ object Generator {
             }
             addAll(advanced.shuffled(random).take(advancedCount))
             if (Mechanic.NEGATIVE_TETRIS in this) add(Mechanic.TETRIS)
-            if (random.nextFloat() < gapChance) add(Mechanic.GAPS)
-            if (random.nextFloat() < multiChance) add(Mechanic.MULTIPLE_STARTS_AND_EXITS)
+            // The random numbers are drawn either way, so excluding nothing gives the same puzzles as before.
+            if (random.nextFloat() < gapChance && Mechanic.GAPS !in off) add(Mechanic.GAPS)
+            if (random.nextFloat() < multiChance && Mechanic.MULTIPLE_STARTS_AND_EXITS !in off) {
+                add(Mechanic.MULTIPLE_STARTS_AND_EXITS)
+            }
         }
 
-        fun symmetry(chance: Float) = if (random.nextFloat() < chance) {
+        fun symmetry(chance: Float) = if (random.nextFloat() < chance && Mechanic.SYMMETRY !in off) {
             listOf(Symmetry.HORIZONTAL, Symmetry.VERTICAL, Symmetry.ROTATIONAL).random(random)
         } else {
             Symmetry.NONE
         }
-        return when (difficulty) {
+        val spec = when (difficulty) {
             Difficulty.TRIVIAL -> error("Trivial puzzles aren't generated from a spec")
 
             Difficulty.EASY -> PuzzleSpec(
@@ -252,6 +278,7 @@ object Generator {
                 maxTetrisRegion = 14
             )
         }
+        return spec.copy(excluded = off)
     }
 
     private class Budget(var remaining: Long) {
@@ -306,7 +333,7 @@ object Generator {
         private lateinit var regionOfCell: Map<Pos, Int>
         private val regionColor = mutableMapOf<Int, SymbolColor>()
 
-        private val symbolMechanics = spec.mechanics intersect SYMBOL_MECHANICS
+        private val symbolMechanics = spec.mechanics intersect SYMBOL_MECHANICS - spec.excluded
         private val allCells = (0 until h).flatMap { j -> (0 until w).map { i -> Pos(2 * i + 1, 2 * j + 1) } }
         private val allEdges = (0..2 * h).flatMap { y -> (0..2 * w).map { x -> Pos(x, y) } }.filter { it.isEdge }
 
@@ -647,26 +674,29 @@ object Generator {
         /** An elimination mark plus a symbol (or dot) that is wrong without it, in the same region. */
         private fun eliminationProposals(): List<Change> {
             if (symbols.values.count { it is Elimination } >= MAX_ELIMINATIONS) return emptyList()
+            val cancellable = listOf(Mechanic.SQUARES, Mechanic.STARS, Mechanic.TRIANGLES, Mechanic.DOTS)
+                .filter { it !in spec.excluded }
+            if (cancellable.isEmpty()) return emptyList()
             val byRegion = cellsByRegion()
             return (0 until 10).mapNotNull {
                 val cells = byRegion.values.random(random)
                 val empty = cells.filter { it !in symbols }.shuffled(random)
                 if (empty.isEmpty()) return@mapNotNull null
                 val mark = mapOf(empty[0] to Elimination())
-                when (random.nextInt(4)) {
-                    0 -> empty.getOrNull(1)?.let { cell ->
+                when (cancellable.random(random)) {
+                    Mechanic.SQUARES -> empty.getOrNull(1)?.let { cell ->
                         val color = listOf(SymbolColor.BLACK, SymbolColor.WHITE, SymbolColor.CYAN).random(random)
                         Change(symbols = mark + (cell to Square(color)))
                     }
 
-                    1 -> empty.getOrNull(1)?.let { cell ->
+                    Mechanic.STARS -> empty.getOrNull(1)?.let { cell ->
                         Change(
                             symbols =
                                 mark + (cell to Star(listOf(SymbolColor.MAGENTA, SymbolColor.GREEN).random(random)))
                         )
                     }
 
-                    2 -> empty.getOrNull(1)?.let { cell ->
+                    Mechanic.TRIANGLES -> empty.getOrNull(1)?.let { cell ->
                         val wrong = (1..3).filter { it != edgesUsedAround(cell, occupied) }.random(random)
                         Change(symbols = mark + (cell to Triangles(wrong)))
                     }

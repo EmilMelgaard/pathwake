@@ -2,6 +2,9 @@ package io.github.emilmelgaard.pathwake.ui.ringing
 
 import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.GeneratedPuzzle
+import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import io.github.emilmelgaard.pathwake.ring.RingingController
 import io.github.emilmelgaard.pathwake.ring.RingingSession
 import io.github.emilmelgaard.pathwake.ring.RingingSessionStore
@@ -10,6 +13,7 @@ import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -39,8 +43,11 @@ class RingingViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
+    private val disabled = MutableStateFlow(emptySet<Mechanic>())
+
     private fun TestScope.viewModel(): RingingViewModel {
-        val viewModel = RingingViewModel(controller, generatorDispatcher = dispatcher, solvedPause = 500.milliseconds)
+        val viewModel =
+            RingingViewModel(controller, disabled, generatorDispatcher = dispatcher, solvedPause = 500.milliseconds)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         advanceUntilIdle()
         return viewModel
@@ -55,6 +62,23 @@ class RingingViewModelTest {
         assertEquals(Difficulty.EASY, state.puzzle?.difficulty)
         assertFalse(state.finished)
     }
+
+    @Test
+    fun puzzles_leaveOutTheKindsTurnedOffInTheSettings() = runTest(dispatcher) {
+        disabled.value = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.STARS, Mechanic.TETRIS)
+        controller.ring(listOf(Alarm(difficulty = Difficulty.MEDIUM)), at)
+        val viewModel = viewModel()
+        assertEquals(setOf(Mechanic.TRIANGLES), viewModel.uiState.value.puzzle?.basicKinds())
+
+        // A change while ringing applies to the puzzle on screen too.
+        disabled.value = setOf(Mechanic.DOTS, Mechanic.SQUARES, Mechanic.TRIANGLES, Mechanic.TETRIS)
+        advanceUntilIdle()
+        val state = viewModel.uiState.value
+        assertEquals(42L, state.puzzle?.seed)
+        assertEquals(setOf(Mechanic.STARS), state.puzzle?.basicKinds())
+    }
+
+    private fun GeneratedPuzzle.basicKinds() = mechanics intersect Generator.BASIC_MECHANICS.toSet()
 
     @Test
     fun solving_showsSuccessThenMovesToTheNextPuzzle() = runTest(dispatcher) {

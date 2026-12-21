@@ -13,7 +13,7 @@ APK, demoed on tablet and phone emulators, and iterated on with feedback before 
 |----------------------------|------------------------------------------------------------------------------------------------------------|
 | Name                       | **Pathwake** (`io.github.emilmelgaard.pathwake`). The description may say the puzzles are inspired by *The Witness* (revisit if Play objects); the name and art stay original. |
 | Puzzle mechanics           | Dots, broken edges, colored squares, stars, triangles, tetris pieces (fixed + rotatable), subtractive tetris, elimination marks, multiple starts/exits, symmetry |
-| Difficulty                 | Preset levels per alarm (Trivial, Easy, Medium, Hard, Expert, Brutal), each mapping to grid size + mechanics. Trivial is a straight line, like the door panels in the game |
+| Difficulty                 | Preset levels per alarm (Trivial, Easy, Medium, Hard, Expert, Brutal), each mapping to grid size + mechanics. Trivial is a straight line, like the door panels in the game. Kinds of symbols can be turned off, and difficulties customized (chunk 8) |
 | Puzzles per alarm          | Configurable per alarm (1-10)                                                                              |
 | Escape hatches             | "New puzzle" button (same difficulty); auto-silence: never / after N minutes / when the sound ends          |
 | Volume while solving       | Setting: full / lower while drawing / mute while drawing (back to full after ~10 s idle); fades down fast, up slowly |
@@ -59,8 +59,8 @@ APK, demoed on tablet and phone emulators, and iterated on with feedback before 
 - Puzzle difficulty and puzzle count per alarm, with a "try it" preview.
 - Auto-silence (never / N minutes / when the sound ends) and a missed-alarm notification.
 - Undo after delete, duplicate alarm, and defaults for new alarms.
-- Settings: alarm volume, gradual volume, volume while solving, anti-cheat, defaults for new alarms, theme
-  (system/light/dark, dynamic color), color-blind marks, first day of week.
+- Settings: alarm volume, gradual volume, volume while solving, anti-cheat, defaults for new alarms, puzzle symbols
+  that can be turned off, color-blind marks, theme (system/light/dark, dynamic color), first day of week.
 - No snooze.
 
 ## Chunks
@@ -216,6 +216,29 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
        in for 14 days in a row (which new personal accounts need for production access), then production.
      - Releases upload to the closed test from the release workflow after the maintainer approves the `play` job,
        signing in keylessly with workload identity federation (no stored Google credentials).
+
+8. **Puzzle customization** (tester feedback: "toggles for all the puzzle types", "exclude the triangles")
+   - Decisions:
+     - Global switches per kind (dots, gaps, squares, stars, triangles, blocks, subtractive blocks, elimination,
+       symmetry, multiple starts/exits), on/off only. They apply to all alarms and the playground; per-alarm control
+       comes from custom difficulties.
+     - Turning kinds off doesn't break the difficulties: each still picks the same number of kinds per puzzle, just
+       from the ones that are on, and keeps its grid size, number of solutions and line length. Only when fewer kinds
+       are on than a difficulty uses does it get easier (the settings say so). At least one symbol kind stays on, and
+       subtractive blocks need blocks. Puzzles follow the switches as they are when generated.
+     - A full difficulty customizer (advanced): difficulties are added (as a copy), renamed, reordered (easiest
+       first: when alarms ring together, the hardest wins), deleted (alarms using one move to the nearest remaining
+       one, after confirming) and edited; "Restore defaults" warns that the customizations will be lost. Trivial
+       (the straight line) stays a fixed kind that can be renamed, moved or deleted but not edited, and can be added
+       back.
+   - 8a. Symbol switches: Settings > Puzzles > Puzzle symbols, with one-cell puzzles as icons (Color-blind marks
+     moved to the same section); the generator excludes the kinds that are off, also as the symbols an elimination
+     mark cancels, and gives the same puzzles as before when nothing is off.
+   - 8b. Difficulties as data: preset recipes in `:puzzle`, difficulty ids in alarms, settings and the ringing
+     session; the difficulties list with add, rename, reorder, delete and restore defaults.
+   - 8c. Difficulty editor: grid size, allowed kinds and how many per puzzle, symbol limits, square colors,
+     solutions, line length, chances of gaps, symmetry, multiple starts and rotated blocks; "Try it" in the
+     playground and a check that warns when puzzles would be slow or impossible to generate.
 
 Ideas for later: home-screen widget, solve statistics/streaks, global vacation mode, daily puzzle without alarm.
 

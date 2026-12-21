@@ -41,11 +41,14 @@ import io.github.emilmelgaard.pathwake.appContainer
 import io.github.emilmelgaard.pathwake.ui.common.formatTime
 import io.github.emilmelgaard.pathwake.ui.puzzle.PuzzlePanel
 import java.time.LocalTime
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun RingingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val container = LocalContext.current.appContainer
-    val viewModel: RingingViewModel = viewModel { RingingViewModel(container.ringing) }
+    val viewModel: RingingViewModel = viewModel {
+        RingingViewModel(container.ringing, container.settings.settings.map { it.disabledMechanics })
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings by container.settings.current.collectAsStateWithLifecycle()
     val time by produceState(container.now().toLocalTime()) {

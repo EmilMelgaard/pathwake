@@ -3,6 +3,7 @@ package io.github.emilmelgaard.pathwake.ui.settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import io.github.emilmelgaard.pathwake.settings.Settings
 import io.github.emilmelgaard.pathwake.settings.SolvingVolume
 import io.github.emilmelgaard.pathwake.settings.ThemeMode
@@ -19,6 +21,7 @@ import io.github.emilmelgaard.pathwake.ui.common.VolumeState
 import io.github.emilmelgaard.pathwake.ui.theme.PathwakeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -69,6 +72,53 @@ class SettingsContentTest {
 
         assertFalse(settings.lockVolumeButtons)
         assertEquals(Difficulty.HARD, settings.alarmDefaults.difficulty)
+    }
+
+    @Test
+    fun puzzleSymbolsRow_summarizesAndOpensTheSymbols() {
+        settings = Settings(disabledMechanics = setOf(Mechanic.GAPS, Mechanic.TRIANGLES))
+        var opened = false
+        rule.setContent {
+            PathwakeTheme {
+                SettingsContent(
+                    settings = settings,
+                    volume = VolumeState(level = 5, min = 1, max = 7),
+                    testing = false,
+                    version = "1.0",
+                    actions = SettingsActions(onOpenPuzzleSymbols = { opened = true })
+                )
+            }
+        }
+
+        rule.onNodeWithText("Off: Triangles, Gaps").performScrollTo().performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun puzzleSymbols_switchKindsOnAndOff_keepingOneSymbolAndBlocksForSubtractiveBlocks() {
+        rule.setContent {
+            PathwakeTheme {
+                PuzzleSymbolsContent(
+                    disabled = settings.disabledMechanics,
+                    onBack = {},
+                    onToggle = { mechanic, on -> settings = settings.withMechanic(mechanic, on) }
+                )
+            }
+        }
+        fun switch(name: String) = rule.onNode(isToggleable() and hasText(name)).performScrollTo()
+
+        switch("Triangles").assertIsOn().performClick().assertIsOff()
+        switch("Blocks").performClick()
+        switch("Subtractive blocks").assertIsOff().assertIsNotEnabled()
+        rule.onNodeWithText("Needs blocks").assertExists()
+        listOf("Dots", "Squares").forEach { switch(it).performClick() }
+        switch("Stars").assertIsOn().assertIsNotEnabled()
+        rule.onNodeWithText("At least one symbol stays on").assertExists()
+
+        assertEquals(
+            setOf(Mechanic.TRIANGLES, Mechanic.TETRIS, Mechanic.DOTS, Mechanic.SQUARES),
+            settings.disabledMechanics
+        )
     }
 
     @Test

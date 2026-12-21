@@ -26,6 +26,7 @@ import io.github.emilmelgaard.pathwake.ui.common.Messenger
 import io.github.emilmelgaard.pathwake.ui.common.UnsavedChangesGuard
 import io.github.emilmelgaard.pathwake.ui.editor.AlarmEditorScreen
 import io.github.emilmelgaard.pathwake.ui.playground.PlaygroundScreen
+import io.github.emilmelgaard.pathwake.ui.settings.PuzzleSymbolsScreen
 import io.github.emilmelgaard.pathwake.ui.settings.SettingsScreen
 
 /**
@@ -87,7 +88,13 @@ fun MainNavigation() {
                 entry<Playground> { key ->
                     PlaygroundScreen(initialDifficulty = key.difficulty, onBack = { backStack.remove(key) })
                 }
-                entry<Settings> { SettingsScreen(onBack = { backStack.remove(Settings) }) }
+                entry<Settings> {
+                    SettingsScreen(
+                        onBack = { backStack.remove(Settings) },
+                        onOpenPuzzleSymbols = { backStack.add(PuzzleSymbols) }
+                    )
+                }
+                entry<PuzzleSymbols> { PuzzleSymbolsScreen(onBack = { backStack.remove(PuzzleSymbols) }) }
             }
         )
         if (guard.pending != null) {

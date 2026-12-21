@@ -4,6 +4,8 @@ import io.github.emilmelgaard.pathwake.alarm.Alarm
 import io.github.emilmelgaard.pathwake.alarm.AlarmSound
 import io.github.emilmelgaard.pathwake.alarm.AutoSilence
 import io.github.emilmelgaard.pathwake.puzzle.Difficulty
+import io.github.emilmelgaard.pathwake.puzzle.Generator
+import io.github.emilmelgaard.pathwake.puzzle.Mechanic
 import java.time.DayOfWeek
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -36,6 +38,7 @@ data class AlarmDefaults(
  * @property lockVolumeButtons volume buttons (and other ways of turning down the alarm volume) don't lower a ringing
  *   alarm.
  * @property colorMarks colored puzzle symbols get a mark per color, so they don't rely on color vision.
+ * @property disabledMechanics puzzle kinds that are turned off for all puzzles; see [allowedDisabled].
  */
 data class Settings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -45,9 +48,16 @@ data class Settings(
     val crescendoSeconds: Int = 0,
     val solvingVolume: SolvingVolume = SolvingVolume.LOWER,
     val lockVolumeButtons: Boolean = true,
-    val alarmDefaults: AlarmDefaults = AlarmDefaults()
+    val alarmDefaults: AlarmDefaults = AlarmDefaults(),
+    val disabledMechanics: Set<Mechanic> = emptySet()
 ) {
     companion object {
         val CRESCENDO_CHOICES = listOf(0, 15, 30, 60, 120, 300)
+
+        /** [disabled] without turning off every basic kind: then they all stay on, since puzzles need at least one. */
+        fun allowedDisabled(disabled: Set<Mechanic>): Set<Mechanic> {
+            val basic = Generator.BASIC_MECHANICS.toSet()
+            return if (disabled.containsAll(basic)) disabled - basic else disabled
+        }
     }
 }

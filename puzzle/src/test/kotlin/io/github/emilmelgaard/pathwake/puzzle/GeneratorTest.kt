@@ -127,6 +127,67 @@ class GeneratorTest {
     }
 
     @Test
+    fun excludedKinds_neverAppear() {
+        val exclusions = listOf(
+            setOf(Mechanic.TRIANGLES, Mechanic.SQUARES, Mechanic.GAPS, Mechanic.SYMMETRY),
+            setOf(Mechanic.DOTS, Mechanic.STARS, Mechanic.TETRIS, Mechanic.MULTIPLE_STARTS_AND_EXITS)
+        )
+        for (excluded in exclusions) {
+            for (difficulty in Difficulty.entries) {
+                for (seed in 1L..6L) {
+                    val generated = Generator.generate(difficulty, seed, excluded)
+                    assertTrue(Validator.validate(generated.puzzle, generated.solution).isValid)
+                    val found = generated.mechanics intersect excluded
+                    assertTrue("$difficulty seed $seed without $excluded has $found", found.isEmpty())
+                }
+            }
+        }
+        // Subtractive blocks need blocks.
+        assertTrue(
+            (1L..200L).none {
+                Mechanic.NEGATIVE_TETRIS in
+                    Generator.spec(Difficulty.BRUTAL, Random(it), setOf(Mechanic.TETRIS)).mechanics
+            }
+        )
+    }
+
+    @Test
+    fun eliminationMarks_onlyCancelKindsThatAreAllowed() {
+        val excluded = setOf(Mechanic.SQUARES, Mechanic.STARS, Mechanic.DOTS)
+        val spec = PuzzleSpec(
+            4,
+            4,
+            setOf(Mechanic.TRIANGLES, Mechanic.ELIMINATION),
+            maxSolutions = 2,
+            initialSymbols = 4,
+            excluded = excluded
+        )
+        var eliminations = 0
+        for (seed in 1L..15L) {
+            val generated = Generator.generate(spec, seed) ?: continue
+            if (Mechanic.ELIMINATION in generated.mechanics) eliminations++
+            assertTrue("seed $seed", (generated.mechanics intersect excluded).isEmpty())
+        }
+        assertTrue("only $eliminations puzzles with elimination marks", eliminations >= 5)
+    }
+
+    @Test
+    fun withKindsExcluded_difficultiesStillPickAsManyKinds() {
+        fun kinds(difficulty: Difficulty, excluded: Set<Mechanic>, seed: Long) =
+            Generator.spec(difficulty, Random(seed), excluded).mechanics.count { it in Generator.BASIC_MECHANICS }
+        for (seed in 1L..200L) {
+            val noTriangles = setOf(Mechanic.TRIANGLES)
+            assertEquals(kinds(Difficulty.MEDIUM, emptySet(), seed), kinds(Difficulty.MEDIUM, noTriangles, seed))
+            // (Subtractive blocks would bring blocks along as a third kind.)
+            val few = setOf(Mechanic.TRIANGLES, Mechanic.STARS, Mechanic.NEGATIVE_TETRIS)
+            assertEquals(2, kinds(Difficulty.HARD, few, seed))
+            // With a single kind left, every difficulty uses it, even Easy, which normally avoids triangles.
+            val onlyTriangles = Generator.BASIC_MECHANICS.toSet() - Mechanic.TRIANGLES
+            assertTrue(Mechanic.TRIANGLES in Generator.spec(Difficulty.EASY, Random(seed), onlyTriangles).mechanics)
+        }
+    }
+
+    @Test
     fun trivialIsAStraightLine() {
         val generated = Generator.generate(Difficulty.TRIVIAL, 7)
         val puzzle = generated.puzzle

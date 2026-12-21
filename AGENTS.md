@@ -97,7 +97,10 @@ android docs search "<query>"               # official Android knowledge base
   that release: don't create, roll out or send Play Console releases for review, approve `play` environment
   deployments, or set up the Play upload credentials and `PLAY_TRACK` unasked. GitHub releases don't reach Play.
 - Before merging a dependency update (including Dependabot's), check that every check passed, not just the required
-  `build`: CodeQL's `Analyze (java-kotlin)` must pass too. A "neutral" CodeQL result means its analysis failed.
+  `build`: CodeQL's `Analyze (java-kotlin)` must pass too. CodeQL doesn't run on Dependabot's pull requests (their
+  `CodeQL` check is "neutral": configurations not found), so cherry-pick Dependabot's commits onto an own branch and
+  merge that pull request instead; Dependabot then closes its own. Check the Gradle wrapper checksum against
+  `https://services.gradle.org/distributions/gradle-X.Y.Z-bin.zip.sha256`.
 - Never commit keystores, passwords, or Play service-account JSON (see `.gitignore`, RELEASING.md).
 - Keep Play policy in mind for permissions (exact alarms, foreground services, notifications, etc.); declare only what
   is used and document why.

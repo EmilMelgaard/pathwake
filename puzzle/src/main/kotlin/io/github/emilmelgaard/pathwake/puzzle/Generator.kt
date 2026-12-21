@@ -52,13 +52,15 @@ data class PuzzleSpec(
  * @property solution one valid solution (the line the puzzle was built around).
  * @property recipe the recipe used, or null when generated from a custom [PuzzleSpec].
  * @property solutionCount exact number of solutions, or null if the solver budget ran out.
+ * @property fallback the recipe didn't work out (its limits leave no room for a puzzle), so this is a simple stand-in.
  */
 data class GeneratedPuzzle(
     val puzzle: Puzzle,
     val solution: List<Pos>,
     val recipe: PuzzleRecipe?,
     val seed: Long,
-    val solutionCount: Int?
+    val solutionCount: Int?,
+    val fallback: Boolean = false
 ) {
     val mechanics: Set<Mechanic> get() = puzzle.mechanics()
 }
@@ -80,7 +82,10 @@ fun Puzzle.mechanics(): Set<Mechanic> = buildSet {
 object Generator {
     private const val MAX_ATTEMPTS = 40
 
-    /** Total solver steps one [generate] call may use. Counted in steps, not time, so results are reproducible. */
+    /**
+     * Total steps one [generate] call may use: solver steps and the work of checking lines (see [Board.work]). Counted
+     * in steps, not time, so results are reproducible, and the time a puzzle takes stays bounded for any recipe.
+     */
     private const val STEP_BUDGET = 2_500_000L
     private const val SOLVE_STEPS = 150_000L
     private const val PROBE_STEPS = 15_000L
@@ -135,7 +140,9 @@ object Generator {
         val kind = BASIC_MECHANICS.firstOrNull { it !in excluded } ?: Mechanic.DOTS
         val easy = PuzzleSpec(3, 3, setOf(kind), maxSolutions = Int.MAX_VALUE)
         repeat(100) {
-            Attempt(easy, random, Budget(STEP_BUDGET)).run()?.let { return it.toGenerated(recipe, seed) }
+            Attempt(easy, random, Budget(STEP_BUDGET)).run()?.let {
+                return it.toGenerated(recipe, seed).copy(fallback = true)
+            }
         }
         return fallbackPuzzle(recipe, seed)
     }
@@ -152,7 +159,7 @@ object Generator {
     private fun fallbackPuzzle(recipe: PuzzleRecipe, seed: Long): GeneratedPuzzle {
         val solution = listOf(Pos(0, 6), Pos(0, 4), Pos(2, 4), Pos(2, 2), Pos(4, 2), Pos(4, 0), Pos(6, 0))
         val puzzle = Puzzle(3, 3, setOf(Pos(0, 6)), listOf(Exit(Pos(6, 0), Direction.RIGHT)), dots = setOf(Pos(3, 2)))
-        return GeneratedPuzzle(puzzle, solution, recipe, seed, solutionCount = null)
+        return GeneratedPuzzle(puzzle, solution, recipe, seed, solutionCount = null, fallback = true)
     }
 
     /** Generates a puzzle from an explicit spec; null if this random attempt didn't work out. */
@@ -166,6 +173,17 @@ object Generator {
             val result = Solver.solve(puzzle, maxSolutions, minOf(maxSteps, maxOf(remaining, 1)), random)
             remaining -= result.steps
             return result
+        }
+
+        /** Whether [path] solves [puzzle]; false too if checking it would take more than the remaining steps. */
+        fun isValid(puzzle: Puzzle, path: List<Pos>): Boolean {
+            val board = Board(puzzle)
+            board.workLimit = maxOf(remaining, 1)
+            val occupied = board.trace(puzzle.asFirstLine(path)).let { traced ->
+                traced.occupied?.let { board.check(it, traced.secondary, null) }
+            }
+            remaining -= board.work + 1
+            return occupied == true && !board.exceeded
         }
     }
 
@@ -376,7 +394,7 @@ object Generator {
             }
         }
 
-        private fun isValid(path: List<Pos>) = Validator.validate(build(), path).isValid
+        private fun isValid(path: List<Pos>) = budget.isValid(build(), path)
 
         private fun apply(change: Change) {
             dots += change.dots

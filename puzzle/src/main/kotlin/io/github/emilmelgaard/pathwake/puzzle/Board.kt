@@ -65,6 +65,29 @@ internal class Board(val puzzle: Puzzle) {
     private var negativeCount = 0
     private val used = BooleanArray(size)
 
+    /** Tetris placements tried by region checks. */
+    private var placements = 0L
+
+    /**
+     * Work done by region checks, in solver steps, so budgets can count it: fitting many tetris pieces can take far
+     * longer than drawing the line.
+     */
+    val work: Long get() = placements / PLACEMENTS_PER_STEP
+
+    /** Region checks give up (failing, with [exceeded] set) once [work] passes this. */
+    var workLimit = Long.MAX_VALUE
+
+    /** A region check gave up because of [workLimit]; its result can't be trusted. */
+    var exceeded = false
+        private set
+
+    /** Counts a tetris placement; false once [workLimit] is passed. */
+    private fun spend(): Boolean {
+        if (++placements / PLACEMENTS_PER_STEP <= workLimit) return true
+        exceeded = true
+        return false
+    }
+
     init {
         puzzle.gaps.forEach { gap[index(it)] = true }
         puzzle.dots.forEach { dot[index(it)] = true }
@@ -415,6 +438,7 @@ internal class Board(val puzzle: Puzzle) {
         for (shape in orientations[negatives[index]]!!) {
             for (oy in 0..h - shape.height) {
                 for (ox in 0..w - shape.width) {
+                    if (!spend()) return false
                     for (b in shape.blocks) need[(oy + b.y) * w + ox + b.x]++
                     if (placeNegatives(index + 1)) return true
                     for (b in shape.blocks) need[(oy + b.y) * w + ox + b.x]--
@@ -444,6 +468,7 @@ internal class Board(val puzzle: Puzzle) {
                 val ox = fx - anchor.x
                 val oy = fy - anchor.y
                 if (ox < 0 || oy < 0 || ox + shape.width > w || oy + shape.height > h) continue
+                if (!spend()) return false
                 if (shape.blocks.any { need[(oy + it.y) * w + ox + it.x] <= 0 }) continue
                 for (b in shape.blocks) need[(oy + b.y) * w + ox + b.x]--
                 used[j] = true
@@ -458,6 +483,11 @@ internal class Board(val puzzle: Puzzle) {
     private fun isDuplicateOfEarlierUnused(j: Int): Boolean {
         for (k in 0 until j) if (!used[k] && symbol[positives[k]] == symbol[positives[j]]) return true
         return false
+    }
+
+    private companion object {
+        /** Trying a tetris placement takes about half as long as a solver step. */
+        const val PLACEMENTS_PER_STEP = 2
     }
 
     class Traced(val occupied: BooleanArray?, val secondary: BooleanArray?, val error: String?) {

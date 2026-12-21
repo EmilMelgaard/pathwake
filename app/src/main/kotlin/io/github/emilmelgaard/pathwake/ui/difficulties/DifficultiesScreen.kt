@@ -1,6 +1,7 @@
 package io.github.emilmelgaard.pathwake.ui.difficulties
 
 import android.content.res.Resources
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.emilmelgaard.pathwake.R
 import io.github.emilmelgaard.pathwake.appContainer
+import io.github.emilmelgaard.pathwake.puzzle.Generator
 import io.github.emilmelgaard.pathwake.puzzle.Preset
 import io.github.emilmelgaard.pathwake.puzzle.PuzzleRecipe
 import io.github.emilmelgaard.pathwake.settings.Difficulty
@@ -82,11 +84,17 @@ data class DifficultiesActions(
     val onDelete: (String) -> Unit = {},
     val onAddBack: (Preset) -> Unit = {},
     val onRestoreDefaults: () -> Unit = {},
-    val onTryPuzzle: (String) -> Unit = {}
+    val onTryPuzzle: (String) -> Unit = {},
+    val onEdit: (String) -> Unit = {}
 )
 
 @Composable
-fun DifficultiesScreen(onBack: () -> Unit, onTryPuzzle: (String) -> Unit, modifier: Modifier = Modifier) {
+fun DifficultiesScreen(
+    onBack: () -> Unit,
+    onTryPuzzle: (String) -> Unit,
+    onEdit: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val container = LocalContext.current.appContainer
     val viewModel: DifficultiesViewModel = viewModel {
         DifficultiesViewModel(
@@ -107,7 +115,8 @@ fun DifficultiesScreen(onBack: () -> Unit, onTryPuzzle: (String) -> Unit, modifi
             onDelete = viewModel::delete,
             onAddBack = viewModel::addBack,
             onRestoreDefaults = viewModel::restoreDefaults,
-            onTryPuzzle = onTryPuzzle
+            onTryPuzzle = onTryPuzzle,
+            onEdit = onEdit
         ),
         modifier
     )
@@ -166,12 +175,17 @@ fun DifficultiesContent(state: DifficultiesUiState, actions: DifficultiesActions
                 difficulties.forEachIndexed { index, difficulty ->
                     DifficultyRow(
                         name = names.getValue(difficulty.id),
-                        summary = summary(difficulty.recipe, state.alarmCounts[difficulty.id] ?: 0),
+                        summary = summary(
+                            difficulty.recipe,
+                            state.alarmCounts[difficulty.id] ?: 0,
+                            changed = difficulty.preset != null && difficulty.customRecipe != null
+                        ),
                         canMoveUp = index > 0,
                         canMoveDown = index < difficulties.lastIndex,
                         canDelete = difficulties.size > 1,
                         onMove = { actions.onMove(difficulty.id, it) },
                         onTryPuzzle = { actions.onTryPuzzle(difficulty.id) },
+                        onEdit = if (difficulty.isStraightLine) null else ({ actions.onEdit(difficulty.id) }),
                         onRename = { renaming = difficulty.id },
                         onCopy = {
                             actions.onCopy(
@@ -269,6 +283,8 @@ private fun DifficultyRow(
     canDelete: Boolean,
     onMove: (Int) -> Unit,
     onTryPuzzle: () -> Unit,
+    /** Null for difficulties that can't be edited (a straight line). */
+    onEdit: (() -> Unit)?,
     onRename: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit
@@ -285,6 +301,12 @@ private fun DifficultyRow(
                     Icon(Icons.Filled.KeyboardArrowDown, stringResource(R.string.move_down, name))
                 }
                 Menu(stringResource(R.string.difficulty_options, name)) { close ->
+                    if (onEdit != null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
+                            close()
+                            onEdit()
+                        })
+                    }
                     DropdownMenuItem(text = { Text(stringResource(R.string.try_puzzle)) }, onClick = {
                         close()
                         onTryPuzzle()
@@ -309,13 +331,13 @@ private fun DifficultyRow(
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.bleed()
+        modifier = Modifier.bleed().then(if (onEdit != null) Modifier.clickable(onClick = onEdit) else Modifier)
     )
 }
 
 /** A "more" button with a menu; [items] get a function that closes it. */
 @Composable
-private fun Menu(description: String, items: @Composable (close: () -> Unit) -> Unit) {
+internal fun Menu(description: String, items: @Composable (close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Filled.MoreVert, description) }
@@ -390,9 +412,9 @@ private fun DeleteDialog(
     )
 }
 
-/** "5 × 4–5 · 2 kinds of symbols · 3 alarms". */
+/** "Changed · 5 × 4–5 · 2 kinds of symbols · 3 alarms". */
 @Composable
-private fun summary(recipe: PuzzleRecipe, alarms: Int): String {
+private fun summary(recipe: PuzzleRecipe, alarms: Int, changed: Boolean = false): String {
     val description = when (recipe) {
         PuzzleRecipe.StraightLine -> stringResource(R.string.difficulty_straight_line)
 
@@ -404,20 +426,21 @@ private fun summary(recipe: PuzzleRecipe, alarms: Int): String {
             )
             val count = range(recipe.minKinds, recipe.maxKinds)
             val kinds = pluralStringResource(R.plurals.difficulty_kinds, recipe.maxKinds, count)
+            val anyAdvanced = Generator.ADVANCED_MECHANICS.any { (recipe.kinds[it] ?: 0f) > 0f }
             val withAdvanced = when {
-                recipe.maxAdvanced <= 0 || recipe.advancedChance <= 0f -> kinds
+                !anyAdvanced || recipe.maxAdvanced <= 0 || recipe.advancedChance <= 0f -> kinds
                 recipe.advancedChance >= 1f -> stringResource(R.string.difficulty_with_advanced, kinds)
                 else -> stringResource(R.string.difficulty_sometimes_advanced, kinds)
             }
             stringResource(R.string.difficulty_summary, size, withAdvanced)
         }
     }
-    if (alarms == 0) return description
-    return stringResource(
-        R.string.difficulty_summary,
+    val parts = listOfNotNull(
+        stringResource(R.string.difficulty_changed).takeIf { changed },
         description,
-        pluralStringResource(R.plurals.alarm_count, alarms, alarms)
+        pluralStringResource(R.plurals.alarm_count, alarms, alarms).takeIf { alarms > 0 }
     )
+    return parts.reduce { a, b -> stringResource(R.string.difficulty_summary, a, b) }
 }
 
 private fun range(min: Int, max: Int) = if (min >= max) "$max" else "$min–$max"

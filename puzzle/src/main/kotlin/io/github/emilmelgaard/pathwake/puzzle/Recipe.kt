@@ -84,7 +84,7 @@ sealed interface PuzzleRecipe {
                 height = height,
                 mechanics = mechanics,
                 symmetry = symmetry,
-                squareColors = random.between(minSquareColors, maxSquareColors, 2, 3),
+                squareColors = random.between(minSquareColors, maxSquareColors, 2, 4),
                 maxSolutions = maxSolutions.coerceAtLeast(1),
                 minPathFraction = minPathFraction,
                 initialSymbols = initialSymbols,

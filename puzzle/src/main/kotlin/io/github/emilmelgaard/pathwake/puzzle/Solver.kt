@@ -6,7 +6,7 @@ import kotlin.random.Random
  * @property solutions the solutions found, each a list of nodes from a start to an exit (for symmetry puzzles: the
  *   line from the canonical start of each mirrored start pair; the other line is its mirror image).
  * @property exhaustive true if the whole search space was explored, i.e. [solutions] contains every solution.
- * @property steps number of search steps used.
+ * @property steps number of search steps used, including the work of checking regions (see [Board.work]).
  */
 data class SolveResult(val solutions: List<List<Pos>>, val exhaustive: Boolean, val steps: Long)
 
@@ -78,7 +78,7 @@ private class Search(
             length = 0
             if (aborted || stopped) break
         }
-        return SolveResult(solutions, exhaustive = !aborted && !stopped, steps = steps)
+        return SolveResult(solutions, exhaustive = !aborted && !stopped, steps = steps + board.work)
     }
 
     private fun occupy(i: Int) {
@@ -98,10 +98,11 @@ private class Search(
     }
 
     private fun dfs() {
-        if (++steps > maxSteps) {
+        if (++steps + board.work > maxSteps) {
             aborted = true
             return
         }
+        board.workLimit = maxSteps - steps
         val head = path[length - 1]
         if (length >= 2 && board.exitDirection[head] != null && board.check(occupied, secondary, null)) {
             solutions += List(length) { board.pos(path[it]) }
@@ -110,7 +111,13 @@ private class Search(
                 return
             }
         }
-        if (needsPruningCheck(head) && !promising(head)) return
+        val pruned = needsPruningCheck(head) && !promising(head)
+        if (board.exceeded) {
+            // A check that ran out of steps may have wrongly failed, so the search isn't complete.
+            aborted = true
+            return
+        }
+        if (pruned) return
         val links = links[head]
         var i = 0
         while (i < links.size) {

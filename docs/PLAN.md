@@ -244,9 +244,21 @@ Each chunk ends with a demo (screenshots on the tablet and phone emulators), a P
      - The ringing session keeps the ids of the alarms' difficulties and uses the hardest in the current order.
      - The generator lists the basic kinds as dots, squares, stars, blocks, triangles, like the settings (this
        changed which puzzle each seed gives).
-   - 8c. Difficulty editor: grid size, allowed kinds and how many per puzzle, symbol limits, square colors,
-     solutions, line length, chances of gaps, symmetry, multiple starts and rotated blocks; "Try it" in the
-     playground and a check that warns when puzzles would be slow or impossible to generate.
+   - 8c. *(done, #31)* Difficulty editor: tap a difficulty (or Edit in its menu) to change how it makes puzzles.
+     - Built-in difficulties can be edited too; "Reset to built-in" (top bar menu) brings back the recipe, and the
+       list marks changed ones. A recipe equal to the built-in one isn't stored, so it follows app updates.
+     - Main settings: width and height ranges; for each symbol kind how often puzzles have it (Off, Rarely,
+       Normally, Often: its weight when the generator picks kinds); kinds per puzzle; the same for the symbols that
+       change others plus the share of puzzles that have them; at most how many solutions. "More settings": chances
+       of gaps, multiple starts and symmetry, line length, symbols placed at first, most symbols, dots and gaps,
+       square colors, rotatable blocks and the largest area filled with blocks.
+     - A sample puzzle next to the settings (above them on narrow screens) remakes itself after each change, with
+       "New puzzle"; a check makes a few puzzles and says how long they take, warning when they're slow or the
+       recipe leaves no room so a simple stand-in is used. Save asks before discarding changes.
+     - Generation time is bounded for every recipe: the solver's step budget also counts fitting blocks, and the
+       generator's line checks are charged to it (the slowest preset puzzle went from 5-7 s to about 1 s on a
+       desktop).
+     - Kind levels are segmented buttons that turn into wrapping chips when large text doesn't fit.
 
 Ideas for later: home-screen widget, solve statistics/streaks, global vacation mode, daily puzzle without alarm.
 

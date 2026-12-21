@@ -223,6 +223,16 @@ class GeneratorTest {
     }
 
     @Test
+    fun recipesThatLeaveNoRoom_giveASimpleStandIn() {
+        // No line can visit more corners than there are.
+        val impossible = (Preset.EASY.recipe as PuzzleRecipe.Generated).copy(minPathFraction = 2f)
+        val generated = Generator.generate(impossible, 1)
+        assertTrue(generated.fallback)
+        assertTrue(Validator.validate(generated.puzzle, generated.solution).isValid)
+        assertTrue(!Generator.generate(Preset.EASY.recipe, 1).fallback)
+    }
+
+    @Test
     fun trivialIsAStraightLine() {
         val generated = Generator.generate(Preset.TRIVIAL.recipe, 7)
         val puzzle = generated.puzzle

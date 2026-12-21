@@ -4,6 +4,8 @@ The puzzles are inspired by the panels in The Witness. Pathwake doesn't explain 
 
 PUZZLES
 • Six difficulties, from Trivial (a single straight line) to Brutal
+• Make the difficulties your own: rename, reorder, copy and fine-tune them, with a sample puzzle as you go
+• Turn off the symbols you don't like
 • 1 to 10 puzzles per alarm
 • Dots, broken lines, colored squares, stars, triangles, block shapes, symmetry and more
 • A "New puzzle" button if you get stuck, and a playground to practice in

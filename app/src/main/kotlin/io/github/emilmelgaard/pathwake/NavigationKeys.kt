@@ -27,3 +27,7 @@ data object PuzzleSymbols : NavKey
 
 @Serializable
 data object DifficultyList : NavKey
+
+/** Edits the recipe of the difficulty with id [id]. */
+@Serializable
+data class DifficultyEditor(val id: String) : NavKey

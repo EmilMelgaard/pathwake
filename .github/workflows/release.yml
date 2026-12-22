@@ -242,7 +242,7 @@ jobs:
 
       # Only this repository's release.yml, on a v* tag in the `play` environment, may use the service account.
       - id: google
-        uses: google-github-actions/auth@v3.0.0
+        uses: google-github-actions/auth@v3.1.0
         with:
           workload_identity_provider: ${{ vars.PLAY_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.PLAY_SERVICE_ACCOUNT }}
